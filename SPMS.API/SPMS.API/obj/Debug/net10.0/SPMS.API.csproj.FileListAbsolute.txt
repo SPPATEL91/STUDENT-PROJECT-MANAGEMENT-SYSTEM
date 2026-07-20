@@ -1,0 +1,8 @@
+C:\Users\HP\OneDrive\Desktop\NET\SPMS.API\SPMS.API\obj\Debug\net10.0\SPMS.API.csproj.AssemblyReference.cache
+C:\Users\HP\OneDrive\Desktop\NET\SPMS.API\SPMS.API\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\Users\HP\OneDrive\Desktop\NET\SPMS.API\SPMS.API\obj\Debug\net10.0\SPMS.API.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\HP\OneDrive\Desktop\NET\SPMS.API\SPMS.API\obj\Debug\net10.0\SPMS.API.AssemblyInfoInputs.cache
+C:\Users\HP\OneDrive\Desktop\NET\SPMS.API\SPMS.API\obj\Debug\net10.0\SPMS.API.AssemblyInfo.cs
+C:\Users\HP\OneDrive\Desktop\NET\SPMS.API\SPMS.API\obj\Debug\net10.0\SPMS.API.csproj.CoreCompileInputs.cache
+C:\Users\HP\OneDrive\Desktop\NET\SPMS.API\SPMS.API\obj\Debug\net10.0\SPMS.API.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\HP\OneDrive\Desktop\NET\SPMS.API\SPMS.API\obj\Debug\net10.0\SPMS.API.MvcApplicationPartsAssemblyInfo.cache

@@ -1,0 +1,305 @@
+/* Scoped premium styling for SPMS Tasks Component */
+
+.spms-tasks-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Header & Subtitle custom styling */
+.spms-tasks-container .page-header {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+  margin-bottom: 10px;
+}
+
+.spms-tasks-container .page-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary-secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Action bar search and filter inputs */
+.spms-tasks-container .action-bar {
+  background: var(--surface);
+  padding: 16px 20px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.spms-tasks-container .action-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.spms-tasks-container .search-input {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 10px 14px 10px 38px !important;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  width: 260px;
+}
+
+.spms-tasks-container .search-input:focus {
+  border-color: var(--primary-secondary);
+  box-shadow: 0 0 0 3px rgba(60, 110, 113, 0.15);
+  outline: none;
+}
+
+.spms-tasks-container .filter-select {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--surface);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.spms-tasks-container .filter-select:focus {
+  border-color: var(--primary-secondary);
+  outline: none;
+}
+
+.spms-tasks-container .filter-select:hover {
+  background-color: var(--hover);
+  border-color: var(--border);
+}
+
+/* Primary buttons styling */
+.spms-tasks-container .btn-spms-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(40, 75, 99, 0.15);
+}
+
+.spms-tasks-container .btn-spms-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(40, 75, 99, 0.22);
+}
+
+.spms-tasks-container .btn-spms-primary:active {
+  transform: translateY(1px);
+}
+
+/* Custom modern status dropdown inside the table */
+.spms-tasks-container .status-select {
+  border: none;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: all 0.2s ease;
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+}
+
+.spms-tasks-container .status-select.status-pending {
+  background: rgba(183, 121, 31, 0.12);
+  color: var(--warning);
+}
+.spms-tasks-container .status-select.status-in-progress {
+  background: rgba(60, 110, 113, 0.12);
+  color: var(--primary-secondary);
+}
+.spms-tasks-container .status-select.status-completed {
+  background: rgba(22, 131, 95, 0.12);
+  color: var(--success);
+}
+.spms-tasks-container .status-select.status-rejected {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--danger);
+}
+
+.spms-tasks-container .status-select:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+}
+
+/* Tasks Table styling */
+.spms-tasks-container .table-responsive {
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.spms-tasks-container .table-spms {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+.spms-tasks-container .table-spms th {
+  background: var(--hover);
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.spms-tasks-container .table-spms td {
+  padding: 16px 20px;
+  vertical-align: middle;
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s ease;
+}
+
+.spms-tasks-container .table-spms tbody tr {
+  transition: all 0.2s ease;
+}
+
+.spms-tasks-container .table-spms tbody tr:hover td {
+  background-color: var(--hover);
+}
+
+/* Grade indicator badge */
+.spms-tasks-container .badge-grade-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Slide-out Task Drawer Premium Styling */
+.spms-tasks-container .task-drawer-backdrop {
+  backdrop-filter: blur(8px) !important;
+  background: rgba(53, 53, 53, 0.4) !important;
+}
+
+.spms-tasks-container .task-drawer-content {
+  border-radius: 24px 0 0 24px;
+  padding: 40px;
+  max-width: 540px;
+  background: var(--surface);
+  box-shadow: -20px 0 40px rgba(0, 0, 0, 0.25);
+}
+
+.spms-tasks-container .task-drawer-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  letter-spacing: 0.8px;
+}
+
+.spms-tasks-container .task-drawer-value {
+  font-size: 16px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.spms-tasks-container .task-drawer-section {
+  background: var(--hover);
+  border: 1px solid var(--border);
+  padding: 16px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+}
+
+.spms-tasks-container .form-control-spms {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  background-color: var(--hover);
+  color: var(--text-primary);
+}
+
+.spms-tasks-container .form-control-spms:focus {
+  border-color: var(--primary-secondary);
+  box-shadow: 0 0 0 3px rgba(60, 110, 113, 0.15);
+  outline: none;
+}
+
+/* Modals Premium Styling */
+.spms-tasks-container .modal-backdrop-spms {
+  backdrop-filter: blur(8px) !important;
+  background: rgba(15, 23, 42, 0.5) !important;
+}
+
+.spms-tasks-container .modal-content-spms {
+  border-radius: 24px;
+  padding: 32px;
+  background-color: var(--surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+}
+
+.spms-tasks-container .modal-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--primary-dark);
+  letter-spacing: -0.5px;
+  margin-bottom: 24px;
+}
+
+/* Empty State visual */
+.spms-tasks-container .empty-state {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 48px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.spms-tasks-container .empty-state-icon {
+  background: var(--hover);
+  color: var(--primary-secondary);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}

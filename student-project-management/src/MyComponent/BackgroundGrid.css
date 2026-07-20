@@ -1,0 +1,76 @@
+/* Full-screen Canvas Background Container */
+.bg-grid-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Backing layout layer replicating original background colors */
+.bg-grid-backing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(320px, 1.05fr) minmax(360px, 0.95fr);
+  z-index: 0;
+}
+
+.bg-grid-backing-left {
+  background:
+    linear-gradient(rgba(40, 75, 99, 0.88), rgba(40, 75, 99, 0.92)),
+    radial-gradient(circle at 20% 20%, rgba(217, 217, 217, 0.22), transparent 32%),
+    #284b63;
+}
+
+.bg-grid-backing-right {
+  background: #f7f8fa;
+}
+
+/* Canvas overlay for constellation and bokeh */
+.bg-grid-pulses {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* Make original panels transparent to reveal backing and animation */
+.auth-page {
+  position: relative;
+}
+
+.auth-visual {
+  background: transparent !important;
+  position: relative;
+  z-index: 2;
+}
+
+.auth-form-panel {
+  background: transparent !important;
+  position: relative;
+  z-index: 2;
+}
+
+/* Elevate content above background animations */
+.auth-brand,
+.auth-visual > div,
+.auth-card {
+  position: relative;
+  z-index: 3;
+}
+
+@media (max-width: 900px) {
+  .bg-grid-backing {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(420px, auto) 1fr;
+  }
+}

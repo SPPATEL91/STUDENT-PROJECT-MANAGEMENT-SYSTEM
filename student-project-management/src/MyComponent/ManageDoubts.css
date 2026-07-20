@@ -1,0 +1,224 @@
+/* Scoped premium styling for SPMS Doubts/Q&A Component */
+
+.spms-doubts-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: fadeIn 0.4s ease-out;
+}
+
+.spms-doubts-container .page-header {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+  margin-bottom: 10px;
+}
+
+.spms-doubts-container .page-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary-secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Two-column layout for student (ask form + history) */
+.doubts-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 1.8fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .doubts-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.doubts-panel {
+  background: var(--surface);
+  padding: 24px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+}
+
+.doubts-panel-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Doubt Cards List */
+.doubts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.doubt-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 2px 4px rgba(40, 75, 99, 0.02);
+  transition: all 0.22s ease;
+  position: relative;
+}
+
+.doubt-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--primary-secondary);
+}
+
+.doubt-card.status-unresolved {
+  border-left: 4px solid var(--warning);
+}
+
+.doubt-card.status-resolved {
+  border-left: 4px solid var(--success);
+}
+
+.doubt-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+
+.doubt-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.doubt-student-name {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.doubt-project {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.doubt-date {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.doubt-status-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.doubt-status-badge.unresolved {
+  background: rgba(183, 121, 31, 0.12);
+  color: var(--warning);
+}
+
+.doubt-status-badge.resolved {
+  background: rgba(22, 131, 95, 0.12);
+  color: var(--success);
+}
+
+.doubt-question-box {
+  background: var(--hover);
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.doubt-question-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.doubt-answer-box {
+  background: rgba(60, 110, 113, 0.08);
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px dashed rgba(60, 110, 113, 0.3);
+}
+
+.doubt-answer-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--primary-secondary);
+  line-height: 1.5;
+}
+
+.doubt-empty-answer {
+  font-size: 13px;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+/* Forms and inputs */
+.doubt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.doubt-textarea {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 12px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  resize: vertical;
+  background-color: var(--hover);
+  color: var(--text-primary);
+}
+
+.doubt-textarea:focus {
+  border-color: var(--primary-secondary);
+  box-shadow: 0 0 0 3px rgba(60, 110, 113, 0.15);
+  outline: none;
+}
+
+/* Doubts action buttons */
+.btn-doubts-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  border: none;
+  cursor: pointer;
+  background: var(--primary-secondary);
+  color: #ffffff;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 10px rgba(60, 110, 113, 0.15);
+}
+
+.btn-doubts-submit:hover {
+  background: #335d60;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(60, 110, 113, 0.22);
+}
+
+.btn-doubts-submit:active {
+  transform: translateY(1px);
+}

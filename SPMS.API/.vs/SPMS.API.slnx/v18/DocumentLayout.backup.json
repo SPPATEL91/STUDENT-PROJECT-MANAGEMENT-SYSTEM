@@ -1,0 +1,207 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\data\\applicationdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\data\\applicationdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\models\\projecttaskpriority.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\models\\projecttaskpriority.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\models\\projecttaskstatus.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\models\\projecttaskstatus.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\models\\projectmaster.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\models\\projectmaster.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\models\\role .cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\models\\role .cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\models\\projectallocation.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\models\\projectallocation.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\models\\projecttask.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\models\\projecttask.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\models\\usertype .cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\models\\usertype .cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\models\\userrole.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\models\\userrole.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|c:\\users\\hp\\onedrive\\desktop\\net\\spms.api\\spms.api\\models\\user.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{61FD1E1F-128E-467F-8A8A-52B3D6A7F5C6}|SPMS.API\\SPMS.API.csproj|solutionrelative:spms.api\\models\\user.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 1,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\appsettings.json",
+              "RelativeDocumentMoniker": "SPMS.API\\appsettings.json",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\appsettings.json",
+              "RelativeToolTip": "SPMS.API\\appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-07-17T05:19:23.81Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "ApplicationDbContext.cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\Data\\ApplicationDbContext.cs",
+              "RelativeDocumentMoniker": "SPMS.API\\Data\\ApplicationDbContext.cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\Data\\ApplicationDbContext.cs",
+              "RelativeToolTip": "SPMS.API\\Data\\ApplicationDbContext.cs",
+              "ViewState": "AgIAAAcAAAAAAAAAAAA0wA0AAAAzAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T05:17:25.128Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "ProjectAllocation.cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectAllocation.cs",
+              "RelativeDocumentMoniker": "SPMS.API\\MODELS\\ProjectAllocation.cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectAllocation.cs",
+              "RelativeToolTip": "SPMS.API\\MODELS\\ProjectAllocation.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAAUAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T05:14:57.087Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "ProjectMaster.cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectMaster.cs",
+              "RelativeDocumentMoniker": "SPMS.API\\MODELS\\ProjectMaster.cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectMaster.cs",
+              "RelativeToolTip": "SPMS.API\\MODELS\\ProjectMaster.cs",
+              "ViewState": "AgIAAAcAAAAAAAAAAAAYwA0AAAAWAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T05:14:33.776Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "Role .cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\Role .cs",
+              "RelativeDocumentMoniker": "SPMS.API\\MODELS\\Role .cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\Role .cs",
+              "RelativeToolTip": "SPMS.API\\MODELS\\Role .cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABAAAAAwAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T04:50:55.958Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "ProjectTaskStatus.cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectTaskStatus.cs",
+              "RelativeDocumentMoniker": "SPMS.API\\MODELS\\ProjectTaskStatus.cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectTaskStatus.cs",
+              "RelativeToolTip": "SPMS.API\\MODELS\\ProjectTaskStatus.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAUwBUAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T05:13:02.556Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "ProjectTaskPriority.cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectTaskPriority.cs",
+              "RelativeDocumentMoniker": "SPMS.API\\MODELS\\ProjectTaskPriority.cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectTaskPriority.cs",
+              "RelativeToolTip": "SPMS.API\\MODELS\\ProjectTaskPriority.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABUAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T05:13:32.484Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "ProjectTask.cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectTask.cs",
+              "RelativeDocumentMoniker": "SPMS.API\\MODELS\\ProjectTask.cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\ProjectTask.cs",
+              "RelativeToolTip": "SPMS.API\\MODELS\\ProjectTask.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAASAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T05:15:28.901Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "UserRole.cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\UserRole.cs",
+              "RelativeDocumentMoniker": "SPMS.API\\MODELS\\UserRole.cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\UserRole.cs",
+              "RelativeToolTip": "SPMS.API\\MODELS\\UserRole.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABcAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T05:11:51.587Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "User.cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\User.cs",
+              "RelativeDocumentMoniker": "SPMS.API\\MODELS\\User.cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\User.cs",
+              "RelativeToolTip": "SPMS.API\\MODELS\\User.cs",
+              "ViewState": "AgIAAB4AAAAAAAAAAAAUwDMAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T05:08:16.435Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "UserType .cs",
+              "DocumentMoniker": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\UserType .cs",
+              "RelativeDocumentMoniker": "SPMS.API\\MODELS\\UserType .cs",
+              "ToolTip": "C:\\Users\\HP\\OneDrive\\Desktop\\NET\\SPMS.API\\SPMS.API\\MODELS\\UserType .cs",
+              "RelativeToolTip": "SPMS.API\\MODELS\\UserType .cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAwAAAAaAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T05:05:50.257Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
