@@ -6,6 +6,8 @@ import "./SignIn.css";
 import BackgroundGrid from "./BackgroundGrid";
 import api from "../services/api";
 
+const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5054/api";
+
 function SignIn() {
   const navigate = useNavigate();
   const [selectedRole, setSelectedRole] = useState("Admin");
@@ -14,12 +16,37 @@ function SignIn() {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [apiStatus, setApiStatus] = useState("checking"); // "checking" | "online" | "offline"
 
   const roleCredentials = {
     Admin: { name: "Administrator", email: "admin@spms.com", password: "Admin@123", role: "Admin", avatar: "/smit.png" },
     Faculty: { name: "Rajesh Patel", email: "rajesh@spms.com", password: "Faculty@123", role: "Faculty", avatar: "/madhuresh.png" },
     Student: { name: "Rahul Mehta", email: "rahul@spms.com", password: "Student@123", role: "Student" },
   };
+
+  // Silent background API health check
+  useEffect(() => {
+    let cancelled = false;
+    const checkApi = async () => {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+        const res = await fetch(`${API_BASE}/Auth/me`, {
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+        });
+        clearTimeout(timeout);
+        if (!cancelled) {
+          // 401 = API is up but not authenticated — that's fine, means backend is online
+          setApiStatus(res.status === 401 || res.ok ? "online" : "offline");
+        }
+      } catch {
+        if (!cancelled) setApiStatus("offline");
+      }
+    };
+    checkApi();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const savedUser = JSON.parse(localStorage.getItem("spmsUser") || "null");
@@ -73,6 +100,13 @@ function SignIn() {
       setLoading(false);
     }
   };
+
+  const statusConfig = {
+    checking: { color: "#f59e0b", label: "Connecting to server...", pulse: true },
+    online:   { color: "#22c55e", label: "Server connected",        pulse: true },
+    offline:  { color: "#ef4444", label: "Server offline",          pulse: false },
+  };
+  const status = statusConfig[apiStatus];
 
   return (
     <div className="auth-page">
@@ -169,6 +203,41 @@ function SignIn() {
             Don't have an account?
             <Link to="/signup"> Sign up</Link>
           </div>
+
+          {/* ── Silent API Status Indicator ─────────────────────────────── */}
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "center",
+            gap: "7px", marginTop: "20px",
+            fontSize: "12px", color: "#94a3b8", letterSpacing: "0.01em"
+          }}>
+            <span style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+              {/* Pulse ring (only when online or checking) */}
+              {status.pulse && (
+                <span style={{
+                  position: "absolute", width: "14px", height: "14px",
+                  borderRadius: "50%", backgroundColor: status.color,
+                  opacity: 0.35,
+                  animation: "spms-ping 1.5s ease-in-out infinite",
+                }} />
+              )}
+              {/* Solid dot */}
+              <span style={{
+                width: "8px", height: "8px", borderRadius: "50%",
+                backgroundColor: status.color,
+                display: "inline-block", position: "relative",
+              }} />
+            </span>
+            <span>{status.label}</span>
+          </div>
+
+          {/* Ping animation keyframes */}
+          <style>{`
+            @keyframes spms-ping {
+              0%   { transform: scale(1);   opacity: 0.35; }
+              70%  { transform: scale(2.2); opacity: 0;    }
+              100% { transform: scale(2.2); opacity: 0;    }
+            }
+          `}</style>
         </div>
       </main>
     </div>
