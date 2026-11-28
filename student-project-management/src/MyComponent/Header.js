@@ -27,7 +27,6 @@ export default function Header({ activeView = "dashboard", role = "Admin", userN
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const dropdownRef = useRef(null);
 
-  const currentTitle = pageTitles[activeView] || "Dashboard";
   const initials = userName
     .split(" ")
     .map((part) => part[0])
@@ -88,7 +87,7 @@ export default function Header({ activeView = "dashboard", role = "Admin", userN
           <Search size={16} style={{ color: "#6b7280" }} />
           <input
             type="text"
-            placeholder="Search projects, tasks, activities..."
+            placeholder={`Search ${pageTitles[activeView] || "Dashboard"}...`}
           />
         </div>
 

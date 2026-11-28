@@ -200,7 +200,7 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
             </tr>
           </thead>
           <tbody>
-            {filteredProjects.map((proj) => {
+            {currentProjects.map((proj) => {
               const progressVal = getProjectProgress(proj.id);
               const priorityVal = proj.priority || "Medium";
               return (
@@ -286,6 +286,21 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
           <button className="btn-spms btn-spms-primary" onClick={handleOpenAdd}>
             <FolderPlus size={16} /> Create New Project
           </button>
+        </div>
+      )}
+
+      {filteredProjects.length > itemsPerPage && (
+        <div className="pagination-spms">
+          {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
+            <button
+              key={pageNumber}
+              type="button"
+              className={`pagination-btn ${currentPage === pageNumber ? "active" : ""}`}
+              onClick={() => paginate(pageNumber)}
+            >
+              {pageNumber}
+            </button>
+          ))}
         </div>
       )}
 

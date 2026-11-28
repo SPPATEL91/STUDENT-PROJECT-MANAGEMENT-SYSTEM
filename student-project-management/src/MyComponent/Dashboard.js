@@ -22,6 +22,7 @@ import {
   Users,
 } from "lucide-react";
 import "./HSF.css";
+import api from "../services/api";
 
 const allowedViews = {
   Admin: ["dashboard", "roles", "users", "permissions", "projects", "tasks", "reports", "profile", "settings", "priorities"],
@@ -237,8 +238,8 @@ export default function Dashboard({ role = "Admin" }) {
     }
   }, [activeView, role]);
 
-  const facultyId = "1";
-  const studentId = "1";
+  const facultyId = loggedInUser?.userId ? String(loggedInUser.userId) : "1";
+  const studentId = loggedInUser?.userId ? String(loggedInUser.userId) : "1";
   const assignedProjects = projects.filter((project) => project.facultyId === facultyId);
   const assignedProjectIds = assignedProjects.map((project) => project.id);
   const assignedStudents = students.filter((student) => assignedProjectIds.includes(student.projectId));
@@ -246,15 +247,87 @@ export default function Dashboard({ role = "Admin" }) {
   const studentProject = projects.find((project) => project.studentId === studentId);
   const studentTasks = tasks.filter((task) => task.projectId === studentProject?.id);
 
-  const handleAddRole = (roleName) => setRoles([...roles, roleName]);
-  const handleDeleteRole = (roleName) => {
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [usersRes, rolesRes, prioritiesRes] = await Promise.allSettled([
+          api.users.getAll(),
+          api.roles.getAll(),
+          api.priorities.getAll()
+        ]);
+        if (usersRes.status === "fulfilled" && usersRes.value?.success && Array.isArray(usersRes.value.data)) {
+          const apiUsers = usersRes.value.data.map((u) => ({
+            id: String(u.userId),
+            name: u.fullName,
+            email: u.email,
+            role: u.userRole?.role?.roleName || (u.roleId === 1 ? "Admin" : u.roleId === 2 ? "Faculty" : "Student"),
+            contactNo: u.contactNo,
+            isActive: u.isActive
+          }));
+          if (apiUsers.length > 0) setUsers(apiUsers);
+        }
+        if (rolesRes.status === "fulfilled" && rolesRes.value?.success && Array.isArray(rolesRes.value.data)) {
+          const apiRoles = rolesRes.value.data.map((r) => r.roleName);
+          if (apiRoles.length > 0) setRoles(apiRoles);
+        }
+        if (prioritiesRes.status === "fulfilled" && prioritiesRes.value?.success && Array.isArray(prioritiesRes.value.data)) {
+          const apiPriorities = prioritiesRes.value.data.map((p) => ({
+            id: String(p.taskPriorityId),
+            name: p.taskPriorityName,
+            color: p.taskPriorityName === "Critical" ? "#dc2626" : p.taskPriorityName === "High" ? "#ea580c" : p.taskPriorityName === "Medium" ? "#ca8a04" : "#2563eb"
+          }));
+          if (apiPriorities.length > 0) setPriorityLevels(apiPriorities);
+        }
+      } catch (err) {
+        console.warn("Backend API sync:", err);
+      }
+    }
+    loadData();
+  }, []);
+
+  const handleAddRole = async (roleName) => {
+    setRoles([...roles, roleName]);
+    try {
+      await api.roles.create({ roleName });
+    } catch (e) {
+      console.warn("API role create:", e);
+    }
+  };
+
+  const handleDeleteRole = async (roleName) => {
     setRoles(roles.filter((r) => r !== roleName));
     setUsers(users.map((u) => (u.role === roleName ? { ...u, role: "Student" } : u)));
   };
 
-  const handleAddUser = (user) => setUsers([...users, user]);
+  const handleAddUser = async (user) => {
+    setUsers([...users, user]);
+    try {
+      const roleId = user.role === "Admin" ? 1 : user.role === "Faculty" ? 2 : 3;
+      const res = await api.users.create({
+        fullName: user.name,
+        email: user.email,
+        password: "Password@123",
+        roleId: roleId,
+        contactNo: user.contactNo || "9876543210"
+      });
+      if (res?.data?.userId) {
+        setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, id: String(res.data.userId) } : u)));
+      }
+    } catch (e) {
+      console.warn("API user create:", e);
+    }
+  };
+
   const handleEditUser = (updatedUser) => setUsers(users.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
-  const handleDeleteUser = (userId) => setUsers(users.filter((u) => u.id !== userId));
+
+  const handleDeleteUser = async (userId) => {
+    setUsers(users.filter((u) => u.id !== userId));
+    try {
+      await api.users.delete(userId);
+    } catch (e) {
+      console.warn("API user delete:", e);
+    }
+  };
 
   const handleAddStudent = (student) => {
     setStudents([...students, student]);
@@ -289,12 +362,16 @@ export default function Dashboard({ role = "Admin" }) {
   const handleAddTask = (task) => setTasks([...tasks, task]);
   const handleEditTask = (updatedTask) => setTasks(tasks.map((t) => (t.id === updatedTask.id ? updatedTask : t)));
   const handleDeleteTask = (taskId) => setTasks(tasks.filter((t) => t.id !== taskId));
-  const handleToggleTaskStatus = (taskId) => {
-    setTasks(tasks.map((t) => (t.id === taskId ? { ...t, status: t.status === "Completed" ? "Pending" : "Completed" } : t)));
-  };
-
-  const handleStudentRemark = (taskId, remark) => {
-    setTasks(tasks.map((t) => (t.id === taskId ? { ...t, studentRemark: remark } : t)));
+  const handleToggleTaskStatus = async (taskId) => {
+    const task = tasks.find((t) => t.id === taskId);
+    const newStatus = task?.status === "Completed" ? "Pending" : "Completed";
+    setTasks(tasks.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t)));
+    try {
+      const statusId = newStatus === "Completed" ? 3 : 1;
+      await api.tasks.updateStatus(taskId, statusId);
+    } catch (e) {
+      console.warn("API task status update:", e);
+    }
   };
 
   const handleUpdateGrade = (projId, score, remark) => {
