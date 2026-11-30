@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Plus, Edit2, Trash2, ArrowUp, ArrowDown, Sparkles, Check } from "lucide-react";
 import "./ManageTasks.css"; // Reuse modal and form styling
+import useModalAccessibility from "./useModalAccessibility";
 
 const COLOR_PRESETS = [
   { name: "Red", value: "#dc2626" },
@@ -17,6 +18,7 @@ const COLOR_PRESETS = [
 
 export default function ManagePriorities({ priorityLevels, onUpdatePriorityLevels, userRole = "Faculty" }) {
   const [showModal, setShowModal] = useState(false);
+  useModalAccessibility(showModal, () => setShowModal(false));
   const [isEdit, setIsEdit] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   

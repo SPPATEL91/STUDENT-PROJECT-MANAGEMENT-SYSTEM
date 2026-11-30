@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StudentProjectManagementAPI.Common;
@@ -27,7 +28,7 @@ namespace StudentProjectManagementAPI.Controllers
             [FromQuery] int? facultyId = null,
             [FromQuery] int? projectId = null)
         {
-            var query = _context.ProjectAllocations
+            var query = ScopeAllocations(_context.ProjectAllocations)
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Student)
                 .Include(p => p.Faculty)
@@ -91,7 +92,7 @@ namespace StudentProjectManagementAPI.Controllers
         [HttpGet("all")]
         public async Task<IActionResult> GetAllAllocations()
         {
-            var allocations = await _context.ProjectAllocations
+            var allocations = await ScopeAllocations(_context.ProjectAllocations)
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Student)
                 .Include(p => p.Faculty)
@@ -126,7 +127,7 @@ namespace StudentProjectManagementAPI.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetProjectAllocation(int id)
         {
-            var p = await _context.ProjectAllocations
+            var p = await ScopeAllocations(_context.ProjectAllocations)
                 .Include(a => a.ProjectMaster)
                 .Include(a => a.Student)
                 .Include(a => a.Faculty)
@@ -180,6 +181,8 @@ namespace StudentProjectManagementAPI.Controllers
             var facultyExists = await _context.Users.AnyAsync(u => u.UserID == dto.FacultyID);
             if (!facultyExists)
                 return BadRequest(new ApiResponse<object> { Success = false, Message = $"Faculty with ID {dto.FacultyID} does not exist." });
+
+            if (User.IsInRole("Faculty") && !IsCurrentUser(dto.FacultyID)) return Forbid();
 
             var alreadyAllocated = await _context.ProjectAllocations.AnyAsync(pa => pa.ProjectID == dto.ProjectID && pa.StudentID == dto.StudentID);
             if (alreadyAllocated)
@@ -253,6 +256,8 @@ namespace StudentProjectManagementAPI.Controllers
                 });
             }
 
+            if (!CanAccessAllocation(allocation)) return Forbid();
+
             var projectExists = await _context.ProjectMasters.AnyAsync(pm => pm.ProjectID == dto.ProjectID);
             if (!projectExists)
                 return BadRequest(new ApiResponse<object> { Success = false, Message = $"Project with ID {dto.ProjectID} does not exist." });
@@ -319,5 +324,22 @@ namespace StudentProjectManagementAPI.Controllers
                 Message = "Project allocation deleted successfully."
             });
         }
+
+        private IQueryable<ProjectAllocation> ScopeAllocations(IQueryable<ProjectAllocation> query)
+        {
+            if (User.IsInRole("Student") && int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var studentId))
+                return query.Where(allocation => allocation.StudentID == studentId);
+            if (User.IsInRole("Faculty") && int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var facultyId))
+                return query.Where(allocation => allocation.FacultyID == facultyId);
+            return query;
+        }
+
+        private bool CanAccessAllocation(ProjectAllocation allocation) =>
+            User.IsInRole("Admin") || User.IsInRole("Administrator") || User.IsInRole("Super Admin") ||
+            (User.IsInRole("Student") && IsCurrentUser(allocation.StudentID)) ||
+            (User.IsInRole("Faculty") && IsCurrentUser(allocation.FacultyID));
+
+        private bool IsCurrentUser(int userId) =>
+            int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var currentUserId) && currentUserId == userId;
     }
 }

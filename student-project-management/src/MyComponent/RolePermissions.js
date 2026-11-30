@@ -4,6 +4,7 @@ import { Save, ShieldCheck } from "lucide-react";
 export default function RolePermissions({ roles, initialPermissions, onSavePermissions }) {
   // Matrix permissions state
   const [permissions, setPermissions] = useState({});
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     // Sync initial permissions or populate defaults if any role is missing
@@ -30,11 +31,12 @@ export default function RolePermissions({ roles, initialPermissions, onSavePermi
         [permissionKey]: !prev[role]?.[permissionKey],
       },
     }));
+    setSaved(false);
   };
 
   const handleSave = () => {
     onSavePermissions(permissions);
-    alert("Role permissions updated successfully!");
+    setSaved(true);
   };
 
   const permissionHeaders = [
@@ -51,13 +53,14 @@ export default function RolePermissions({ roles, initialPermissions, onSavePermi
         <div>
           <h1 className="page-title">Role & Permissions Matrix</h1>
           <p style={{ color: "#6b7280", fontSize: "14px", margin: "4px 0 0 0" }}>
-            Assign access permissions to different roles. Check to enable, uncheck to disable.
+            These browser preferences control which navigation items appear. The API still enforces access from each account’s assigned role.
           </p>
         </div>
         <button className="btn-spms btn-spms-primary" onClick={handleSave}>
           <Save size={16} /> Save Changes
         </button>
       </div>
+      {saved && <p role="status" className="muted-text">Navigation preferences saved on this browser.</p>}
 
       <div className="table-responsive">
         <table className="table-spms permission-matrix">

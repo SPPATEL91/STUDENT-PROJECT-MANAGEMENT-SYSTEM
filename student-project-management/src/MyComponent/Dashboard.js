@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import "./HSF.css";
 import api from "../services/api";
+import { getAuthToken, getAuthUser } from "../services/authSession";
 
 const allowedViews = {
   Admin: ["dashboard", "roles", "users", "permissions", "projects", "tasks", "reports", "profile", "settings", "priorities"],
@@ -30,10 +31,60 @@ const allowedViews = {
   Student: ["dashboard", "projects", "tasks", "progress", "scores", "profile", "doubts"]
 };
 
+const defaultPermissions = {
+  Admin: { read: true, write: true, delete: true, approve: true, grade: true },
+  Faculty: { read: true, write: true, delete: false, approve: true, grade: true },
+  Student: { read: true, write: false, delete: false, approve: false, grade: false },
+};
+
+function readBooleanPreference(key, defaultValue) {
+  const storedValue = localStorage.getItem(key);
+  return storedValue === null ? defaultValue : storedValue === "true";
+}
+
 export default function Dashboard({ role = "Admin" }) {
   const [activeView, setActiveView] = useState("dashboard");
-  const loggedInUser = JSON.parse(localStorage.getItem("spmsUser") || "null");
-  const userName = loggedInUser?.name || "Smit Pipalava";
+  const loggedInUser = getAuthUser();
+  const userName = loggedInUser?.name || loggedInUser?.fullName || "Account";
+  const [profileUser, setProfileUser] = useState(loggedInUser);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(() => readBooleanPreference("spmsProjectNotifications", true));
+  const [maintenanceNoticeEnabled, setMaintenanceNoticeEnabled] = useState(() => readBooleanPreference("spmsMaintenanceNotice", false));
+
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setMobileNavOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [mobileNavOpen]);
+
+  useEffect(() => {
+    if (activeView !== "profile" || !getAuthToken()) return;
+    let cancelled = false;
+    api.auth.me().then((response) => {
+      if (!cancelled && response?.success && response.data) {
+        const data = response.data;
+        setProfileUser({
+          ...loggedInUser,
+          userId: data.userId ?? data.userID ?? loggedInUser?.userId,
+          name: data.fullName ?? data.name ?? loggedInUser?.name,
+          email: data.email ?? loggedInUser?.email,
+          role: data.role ?? loggedInUser?.role,
+          mobileNumber: data.mobileNumber ?? data.contactNo ?? loggedInUser?.mobileNumber,
+          avatar: data.profilePicturePath ?? loggedInUser?.avatar,
+          isActive: data.isActive ?? true,
+        });
+      }
+    }).catch((error) => console.warn("Profile API sync:", error));
+    return () => { cancelled = true; };
+  }, [activeView]);
 
   const [roles, setRoles] = useState(["Admin", "Faculty", "Student"]);
 
@@ -46,6 +97,7 @@ export default function Dashboard({ role = "Admin" }) {
       { id: "4", name: "Low", color: "#2563eb" }
     ];
   });
+  const [taskStatuses, setTaskStatuses] = useState([]);
 
   useEffect(() => {
     localStorage.setItem("spmsPriorityLevels", JSON.stringify(priorityLevels));
@@ -64,162 +116,37 @@ export default function Dashboard({ role = "Admin" }) {
     }
   };
 
-  const [users, setUsers] = useState([
-    { id: "1", name: "Smit Pipalava", email: "admin@spms.com", role: "Admin", avatar: "/smit.png" },
-    { id: "2", name: "Prof.Madhuresh Fichadiya", email: "faculty@spms.com", role: "Faculty", avatar: "/madhuresh.png" },
-    { id: "3", name: "Prof.Naimish Vadodariya", email: "naimish@spms.com", role: "Faculty", avatar: "/naimish.png" },
-    { id: "4", name: "Prof.Sejal Gupta", email: "sejal@spms.com", role: "Faculty" },
-    { id: "5", name: "Devis Lakkad", email: "student@spms.com", role: "Student" },
-    { id: "6", name: "Sharad Detroja", email: "sharad@example.com", role: "Student" },
-    { id: "7", name: "Miheer Patel", email: "miheer@example.com", role: "Student" },
-    { id: "8", name: "Vandan Dhaduk", email: "vandan@example.com", role: "Student" },
-    { id: "9", name: "Naimish Dangar", email: "naimish_student@example.com", role: "Student" },
-  ]);
+  const [users, setUsers] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [faculty, setFaculty] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [tasks, setTasks] = useState([]);
 
-  const [students, setStudents] = useState([
-    { id: "1", name: "Devis Lakkad", rollNo: "21BCE045", projectId: "1" },
-    { id: "2", name: "Sharad Detroja", rollNo: "21BCE048", projectId: "2" },
-    { id: "3", name: "Miheer Patel", rollNo: "21BCE050", projectId: "3" },
-    { id: "4", name: "Vandan Dhaduk", rollNo: "21BCE055", projectId: "4" },
-    { id: "5", name: "Naimish Dangar", rollNo: "21BCE060", projectId: "5" },
-  ]);
-
-  const [faculty] = useState([
-    { id: "1", name: "Prof.Madhuresh Fichadiya", dept: "Computer Engineering", designation: "Professor" },
-    { id: "2", name: "Prof.Naimish Vadodariya", dept: "Information Technology", designation: "Associate Professor" },
-    { id: "3", name: "Prof.Sejal Gupta", dept: "Computer Engineering", designation: "Associate Professor" },
-  ]);
-
-  const [projects, setProjects] = useState([
-    {
-      id: "1",
-      title: "Student Project Management System",
-      description: "A system to coordinate student projects, tasks, and grading.",
-      studentId: "1",
-      facultyId: "1",
-      status: "In Progress",
-      score: "A",
-      remark: "Strong module separation. Improve report filters.",
-      priority: "High"
-    },
-    {
-      id: "2",
-      title: "Automated MCQ Generator",
-      description: "AI-based platform to create quizzes from text documents.",
-      studentId: "2",
-      facultyId: "2",
-      status: "Not Started",
-      score: null,
-      remark: "",
-      priority: "Medium"
-    },
-    {
-      id: "3",
-      title: "E-Commerce Platform",
-      description: "Build a full-stack e-commerce web application with payment integration.",
-      studentId: "3",
-      facultyId: "1",
-      status: "In Progress",
-      score: null,
-      remark: "",
-      priority: "High"
-    },
-    {
-      id: "4",
-      title: "Library Management System",
-      description: "Develop a library management system with barcode scanning.",
-      studentId: "4",
-      facultyId: "2",
-      status: "Completed",
-      score: "B+",
-      remark: "Clean UI, add search feature.",
-      priority: "Medium"
-    },
-    {
-      id: "5",
-      title: "AI Chatbot",
-      description: "Create an AI-powered chatbot for student support.",
-      studentId: "5",
-      facultyId: "3",
-      status: "In Progress",
-      score: null,
-      remark: "",
-      priority: "Critical"
-    },
-  ]);
-
-  const [tasks, setTasks] = useState([
-    { id: "1", title: "Database Schema Design", projectId: "1", dueDate: "2026-07-15", status: "Completed", studentRemark: "Schema submitted.", facultyRemark: "Good schema.", priority: "High", grade: "A+" },
-    { id: "2", title: "Frontend Layout Setup", projectId: "1", dueDate: "2026-07-20", status: "Pending", studentRemark: "", facultyRemark: "", priority: "Medium", grade: null },
-    { id: "3", title: "Algorithm Draft", projectId: "2", dueDate: "2026-08-01", status: "Pending", studentRemark: "", facultyRemark: "", priority: "Low", grade: null },
-    { id: "4", title: "Integrate Stripe API", projectId: "3", dueDate: "2026-07-18", status: "In Progress", studentRemark: "Stripe API setup initiated.", facultyRemark: "Ensure webhook integration is secure.", priority: "High", grade: null },
-    { id: "5", title: "Train NLP Model", projectId: "5", dueDate: "2026-07-19", status: "In Progress", studentRemark: "NLP model training started on CUDA.", facultyRemark: "Track loss curves closely.", priority: "Critical", grade: null },
-    { id: "6", title: "Create Book Catalog Module", projectId: "4", dueDate: "2026-07-10", status: "Completed", studentRemark: "Deliverable uploaded.", facultyRemark: "Excellent data modeling.", priority: "Medium", grade: "A" },
-  ]);
-
-  const [permissions, setPermissions] = useState({
-    Admin: { read: true, write: true, delete: true, approve: true, grade: true },
-    Faculty: { read: true, write: true, delete: false, approve: true, grade: true },
-    Student: { read: true, write: false, delete: false, approve: false, grade: false },
+  const [permissions, setPermissions] = useState(() => {
+    try {
+      const savedPermissions = JSON.parse(localStorage.getItem("spmsRolePermissions") || "null");
+      return Object.fromEntries(Object.entries(defaultPermissions).map(([savedRole, defaults]) => [
+        savedRole,
+        { ...defaults, ...(savedPermissions?.[savedRole] || {}) },
+      ]));
+    } catch {
+      return defaultPermissions;
+    }
   });
 
-  const [doubts, setDoubts] = useState([
-    {
-      id: "1",
-      projectId: "1",
-      studentId: "1",
-      studentName: "Devis Lakkad",
-      facultyId: "1",
-      question: "How should I structure the RESTful API endpoints for the SPM_User model?",
-      answer: "Use standard plural nouns: /api/users for collection, and /api/users/{id} for specific user operations.",
-      status: "Resolved",
-      createdAt: "2026-07-14"
-    },
-    {
-      id: "2",
-      projectId: "1",
-      studentId: "1",
-      studentName: "Devis Lakkad",
-      facultyId: "1",
-      question: "Do we need to implement token refresh endpoints in JWT Auth?",
-      answer: "",
-      status: "Unresolved",
-      createdAt: "2026-07-15"
-    },
-    {
-      id: "3",
-      projectId: "3",
-      studentId: "3",
-      studentName: "Miheer Patel",
-      facultyId: "1",
-      question: "Stripe API fails with mock credentials, what should I do?",
-      answer: "Check Stripe test keys and use the dev console.",
-      status: "Resolved",
-      createdAt: "2026-07-15"
-    },
-    {
-      id: "4",
-      projectId: "5",
-      studentId: "5",
-      studentName: "Naimish Dangar",
-      facultyId: "3",
-      question: "Which neural network architecture is recommended for the chatbot?",
-      answer: "Start with an LSTM or fine-tune a pre-trained Transformer.",
-      status: "Resolved",
-      createdAt: "2026-07-15"
-    },
-    {
-      id: "5",
-      projectId: "2",
-      studentId: "2",
-      studentName: "Sharad Detroja",
-      facultyId: "2",
-      question: "How can I integrate the RFID reader with the board?",
-      answer: "",
-      status: "Unresolved",
-      createdAt: "2026-07-15"
-    }
-  ]);
+  useEffect(() => {
+    localStorage.setItem("spmsProjectNotifications", String(notificationsEnabled));
+  }, [notificationsEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem("spmsMaintenanceNotice", String(maintenanceNoticeEnabled));
+  }, [maintenanceNoticeEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem("spmsRolePermissions", JSON.stringify(permissions));
+  }, [permissions]);
+
+  const [doubts, setDoubts] = useState([]);
 
   const handleAskDoubt = (doubt) => setDoubts([...doubts, doubt]);
   const handleReplyDoubt = (doubtId, answer) => {
@@ -233,13 +160,15 @@ export default function Dashboard({ role = "Admin" }) {
   // View protection check
   useEffect(() => {
     const allowed = allowedViews[role] || allowedViews.Admin;
-    if (!allowed.includes(activeView)) {
+    const facultyEvaluationBlocked = role === "Faculty" && activeView === "scores" && !permissions.Faculty.grade;
+    if (!allowed.includes(activeView) || facultyEvaluationBlocked) {
       setActiveView("dashboard");
     }
-  }, [activeView, role]);
+  }, [activeView, role, permissions]);
 
-  const facultyId = loggedInUser?.userId ? String(loggedInUser.userId) : "1";
-  const studentId = loggedInUser?.userId ? String(loggedInUser.userId) : "1";
+  const currentUserId = String(loggedInUser?.userId ?? loggedInUser?.userID ?? "");
+  const facultyId = role === "Faculty" ? currentUserId : "";
+  const studentId = role === "Student" ? currentUserId : "";
   const assignedProjects = projects.filter((project) => project.facultyId === facultyId);
   const assignedProjectIds = assignedProjects.map((project) => project.id);
   const assignedStudents = students.filter((student) => assignedProjectIds.includes(student.projectId));
@@ -250,18 +179,26 @@ export default function Dashboard({ role = "Admin" }) {
   useEffect(() => {
     async function loadData() {
       try {
-        const [usersRes, rolesRes, prioritiesRes] = await Promise.allSettled([
-          api.users.getAll(),
-          api.roles.getAll(),
-          api.priorities.getAll()
+        const canLoadDirectory = role !== "Student";
+        const [usersRes, rolesRes, prioritiesRes, allocationsRes, tasksRes, studentsRes, facultyRes, statusesRes] = await Promise.allSettled([
+          canLoadDirectory ? api.users.getAll() : Promise.resolve(null),
+          canLoadDirectory ? api.roles.getAll() : Promise.resolve(null),
+          api.priorities.getAll(),
+          api.projects.getAllAllocations(),
+          api.tasks.getAll(),
+          canLoadDirectory ? api.users.getStudents() : Promise.resolve(null),
+          canLoadDirectory ? api.users.getFaculty() : Promise.resolve(null),
+          api.statuses.getAll(),
         ]);
         if (usersRes.status === "fulfilled" && usersRes.value?.success && Array.isArray(usersRes.value.data)) {
           const apiUsers = usersRes.value.data.map((u) => ({
-            id: String(u.userId),
+            id: String(u.userId ?? u.userID),
             name: u.fullName,
             email: u.email,
-            role: u.userRole?.role?.roleName || (u.roleId === 1 ? "Admin" : u.roleId === 2 ? "Faculty" : "Student"),
-            contactNo: u.contactNo,
+            role: u.roleName || "Student",
+            contactNo: u.mobileNumber,
+            roleId: u.roleId ?? u.roleID,
+            userTypeId: u.userTypeId ?? u.userTypeID,
             isActive: u.isActive
           }));
           if (apiUsers.length > 0) setUsers(apiUsers);
@@ -278,6 +215,73 @@ export default function Dashboard({ role = "Admin" }) {
           }));
           if (apiPriorities.length > 0) setPriorityLevels(apiPriorities);
         }
+        if (statusesRes.status === "fulfilled" && statusesRes.value?.success && Array.isArray(statusesRes.value.data)) {
+          setTaskStatuses(statusesRes.value.data.map((status) => ({
+            id: Number(status.taskStatusId ?? status.taskStatusID),
+            name: status.taskStatusName,
+          })));
+        }
+        if (studentsRes.status === "fulfilled" && studentsRes.value?.success && Array.isArray(studentsRes.value.data)) {
+          const allocationRows = allocationsRes.status === "fulfilled" && allocationsRes.value?.success && Array.isArray(allocationsRes.value.data)
+            ? allocationsRes.value.data : [];
+          setStudents(studentsRes.value.data.map((user) => ({
+            id: String(user.userId ?? user.userID),
+            name: user.fullName,
+            email: user.email,
+            rollNo: user.userTypeName || "",
+            projectId: String(allocationRows.find((allocation) => String(allocation.studentId ?? allocation.studentID) === String(user.userId ?? user.userID))?.projectAllocationId ?? allocationRows.find((allocation) => String(allocation.studentId ?? allocation.studentID) === String(user.userId ?? user.userID))?.projectAllocationID ?? ""),
+          })));
+        }
+        if (facultyRes.status === "fulfilled" && facultyRes.value?.success && Array.isArray(facultyRes.value.data)) {
+          setFaculty(facultyRes.value.data.map((user) => ({
+            id: String(user.userId ?? user.userID),
+            name: user.fullName,
+            email: user.email,
+            dept: user.userTypeName || "",
+            designation: user.roleName || "Faculty",
+          })));
+        }
+        if (allocationsRes.status === "fulfilled" && allocationsRes.value?.success && Array.isArray(allocationsRes.value.data)) {
+          setProjects(allocationsRes.value.data.map((allocation) => ({
+            id: String(allocation.projectAllocationId ?? allocation.projectAllocationID),
+            projectId: String(allocation.projectId ?? allocation.projectID),
+            title: allocation.projectTitle || "Untitled project",
+            description: "",
+            studentId: String(allocation.studentId ?? allocation.studentID),
+            studentName: allocation.studentName || "",
+            facultyId: String(allocation.facultyId ?? allocation.facultyID),
+            facultyName: allocation.facultyName || "",
+            status: Number(allocation.progressPercentage) >= 100 ? "Completed" : Number(allocation.progressPercentage) > 0 ? "In Progress" : "Not Started",
+            progress: Number(allocation.progressPercentage) || 0,
+            score: allocation.overAllGrade || allocation.overallGrade || "",
+            remark: "",
+            priority: "Medium",
+            startDate: allocation.projectStartDate,
+            endDate: allocation.projectEndDate,
+          })));
+        }
+        if (tasksRes.status === "fulfilled" && tasksRes.value?.success && Array.isArray(tasksRes.value.data)) {
+          setTasks(tasksRes.value.data.map((task) => ({
+            id: String(task.taskId ?? task.taskID),
+            title: task.taskTitle,
+            projectId: String(task.projectAllocationId ?? task.projectAllocationID),
+            dueDate: task.taskDueDate ? String(task.taskDueDate).slice(0, 10) : "",
+            status: task.taskStatusName || "Not Started",
+            statusId: task.taskStatusId ?? task.taskStatusID,
+            studentRemark: task.studentRemarks || "",
+            facultyRemark: task.facultyRemarks || "",
+            priority: task.taskPriorityName || "Medium",
+            priorityId: task.taskPriorityId ?? task.taskPriorityID,
+            progress: Number(task.progressPercentage) || 0,
+            grade: task.earnedScore ?? "",
+            assignedScore: Number(task.assignedScore) || 100,
+            taskAssignedDate: task.taskAssignedDate || null,
+            taskStartDate: task.taskStartDate || null,
+            taskCompletedDate: task.taskCompletedDate || null,
+            nextFollowUpDate: task.nextFollowUpDate || null,
+            description: task.taskDescription || "",
+          })));
+        }
       } catch (err) {
         console.warn("Backend API sync:", err);
       }
@@ -286,47 +290,77 @@ export default function Dashboard({ role = "Admin" }) {
   }, []);
 
   const handleAddRole = async (roleName) => {
-    setRoles([...roles, roleName]);
-    try {
-      await api.roles.create({ roleName });
-    } catch (e) {
-      console.warn("API role create:", e);
-    }
+    const response = await api.roles.create({ roleName });
+    const savedName = response?.data?.roleName || roleName;
+    setRoles((current) => current.includes(savedName) ? current : [...current, savedName]);
   };
 
   const handleDeleteRole = async (roleName) => {
-    setRoles(roles.filter((r) => r !== roleName));
-    setUsers(users.map((u) => (u.role === roleName ? { ...u, role: "Student" } : u)));
+    const response = await api.roles.getAll();
+    const roleRecord = response?.data?.find((item) => item.roleName === roleName);
+    if (!roleRecord) throw new Error("This role is no longer available.");
+    await api.roles.delete(roleRecord.roleId ?? roleRecord.roleID);
+    setRoles((current) => current.filter((item) => item !== roleName));
   };
 
   const handleAddUser = async (user) => {
-    setUsers([...users, user]);
-    try {
-      const roleId = user.role === "Admin" ? 1 : user.role === "Faculty" ? 2 : 3;
-      const res = await api.users.create({
-        fullName: user.name,
-        email: user.email,
-        password: "Password@123",
-        roleId: roleId,
-        contactNo: user.contactNo || "9876543210"
-      });
-      if (res?.data?.userId) {
-        setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, id: String(res.data.userId) } : u)));
-      }
-    } catch (e) {
-      console.warn("API user create:", e);
-    }
+    const [rolesResponse, typesResponse] = await Promise.all([api.roles.getAll(), api.userTypes.getAll()]);
+    const roleRecord = rolesResponse?.data?.find((item) => item.roleName === user.role);
+    const typeRows = typesResponse?.data || [];
+    const typeKeyword = user.role.toLowerCase().includes("student") ? "undergraduate"
+      : user.role.toLowerCase().includes("faculty") || user.role.toLowerCase().includes("guide") ? "professor" : "technical";
+    const userType = typeRows.find((item) => item.userTypeName?.toLowerCase().includes(typeKeyword)) || typeRows[0];
+    if (!roleRecord || !userType) throw new Error("Choose an available role and user type before creating the account.");
+    const response = await api.users.create({
+      fullName: user.name,
+      email: user.email,
+      password: user.password,
+      mobileNumber: user.contactNo,
+      isActive: user.status === "Active",
+      roleId: roleRecord.roleId ?? roleRecord.roleID,
+      userTypeId: userType.userTypeId ?? userType.userTypeID,
+    });
+    const created = response?.data;
+    if (!created) throw new Error("The server did not return the created user.");
+    setUsers((current) => [...current, {
+      id: String(created.userId ?? created.userID),
+      name: created.fullName,
+      email: created.email,
+      role: created.roleName || user.role,
+      contactNo: created.mobileNumber,
+      roleId: created.roleId ?? created.roleID,
+      userTypeId: created.userTypeId ?? created.userTypeID,
+      isActive: created.isActive,
+    }]);
   };
 
-  const handleEditUser = (updatedUser) => setUsers(users.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
+  const handleEditUser = async (updatedUser) => {
+    const existing = users.find((user) => user.id === updatedUser.id);
+    if (!existing) throw new Error("This user is no longer available.");
+    const rolesResponse = await api.roles.getAll();
+    const roleRecord = rolesResponse?.data?.find((item) => item.roleName === updatedUser.role);
+    if (!roleRecord) throw new Error("Choose an available role before saving.");
+    const response = await api.users.update(updatedUser.id, {
+      fullName: updatedUser.name,
+      email: updatedUser.email,
+      password: updatedUser.password || null,
+      mobileNumber: updatedUser.contactNo || existing.contactNo,
+      profilePicturePath: existing.avatar || null,
+      isActive: updatedUser.status === "Active",
+      roleId: roleRecord.roleId ?? roleRecord.roleID,
+      userTypeId: existing.userTypeId,
+    });
+    if (!response?.success) throw new Error(response?.message || "Could not update the user.");
+    setUsers((current) => current.map((user) => user.id === updatedUser.id ? {
+      ...user, ...updatedUser,
+      roleId: roleRecord.roleId ?? roleRecord.roleID,
+      isActive: updatedUser.status === "Active",
+    } : user));
+  };
 
   const handleDeleteUser = async (userId) => {
-    setUsers(users.filter((u) => u.id !== userId));
-    try {
-      await api.users.delete(userId);
-    } catch (e) {
-      console.warn("API user delete:", e);
-    }
+    await api.users.delete(userId);
+    setUsers((current) => current.filter((user) => user.id !== userId));
   };
 
   const handleAddStudent = (student) => {
@@ -352,30 +386,112 @@ export default function Dashboard({ role = "Admin" }) {
     setProjects(projects.map((p) => (p.studentId === studentIdToDelete ? { ...p, studentId: "" } : p)));
   };
 
-  const handleAddProject = (proj) => setProjects([...projects, proj]);
-  const handleEditProject = (updatedProj) => setProjects(projects.map((p) => (p.id === updatedProj.id ? updatedProj : p)));
-  const handleDeleteProject = (projId) => {
-    setProjects(projects.filter((p) => p.id !== projId));
-    setTasks(tasks.filter((t) => t.projectId !== projId));
+  const getTaskStatusId = (name, fallback = 1) => {
+    const match = taskStatuses.find((status) => status.name?.toLowerCase() === String(name || "").toLowerCase());
+    return match?.id || fallback;
   };
+  const getPriorityId = (name, fallback = 1) => {
+    const match = priorityLevels.find((priority) => priority.name?.toLowerCase() === String(name || "").toLowerCase());
+    return Number(match?.id) || fallback;
+  };
+  const toAllocationPayload = (project, projectId = project.projectId) => ({
+    projectID: Number(projectId),
+    studentID: Number(project.studentId),
+    facultyID: Number(project.facultyId),
+    assignedDate: project.assignedDate || new Date().toISOString(),
+    projectStartDate: project.startDate || new Date().toISOString(),
+    projectEndDate: project.endDate || new Date().toISOString(),
+    totalTasksGiven: Number(project.totalTasksGiven) || 0,
+    totalCompletedTasks: Number(project.totalCompletedTasks) || 0,
+    progressPercentage: project.status === "Completed" ? 100 : project.status === "In Progress" ? Math.max(1, Number(project.progress) || 1) : Number(project.progress) || 0,
+    overAllGrade: project.score || null,
+  });
 
-  const handleAddTask = (task) => setTasks([...tasks, task]);
-  const handleEditTask = (updatedTask) => setTasks(tasks.map((t) => (t.id === updatedTask.id ? updatedTask : t)));
-  const handleDeleteTask = (taskId) => setTasks(tasks.filter((t) => t.id !== taskId));
-  const handleToggleTaskStatus = async (taskId) => {
-    const task = tasks.find((t) => t.id === taskId);
-    const newStatus = task?.status === "Completed" ? "Pending" : "Completed";
-    setTasks(tasks.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t)));
+  const handleAddProject = async (project) => {
+    const masterResponse = await api.projects.createMaster({ projectTitle: project.title, description: project.description });
+    const masterId = masterResponse?.data?.projectId ?? masterResponse?.data?.projectID;
+    if (!masterId) throw new Error("The project record was not returned by the server.");
     try {
-      const statusId = newStatus === "Completed" ? 3 : 1;
-      await api.tasks.updateStatus(taskId, statusId);
-    } catch (e) {
-      console.warn("API task status update:", e);
+      const allocationResponse = await api.projects.createAllocation(toAllocationPayload(project, masterId));
+      const data = allocationResponse?.data || {};
+      setProjects((current) => [...current, {
+        ...project,
+        id: String(data.projectAllocationId ?? data.projectAllocationID),
+        projectId: String(masterId),
+        studentId: String(project.studentId),
+        facultyId: String(project.facultyId),
+        progress: Number(data.progressPercentage) || 0,
+      }]);
+    } catch (error) {
+      await api.projects.deleteMaster(masterId).catch(() => {});
+      throw error;
     }
   };
+  const handleEditProject = async (updatedProject) => {
+    await api.projects.updateMaster(updatedProject.projectId, { projectTitle: updatedProject.title, description: updatedProject.description });
+    await api.projects.updateAllocation(updatedProject.id, toAllocationPayload(updatedProject));
+    setProjects((current) => current.map((project) => project.id === updatedProject.id ? { ...project, ...updatedProject } : project));
+  };
+  const handleDeleteProject = async (projectId) => {
+    await api.projects.deleteAllocation(projectId);
+    setProjects((current) => current.filter((project) => project.id !== projectId));
+    setTasks((current) => current.filter((task) => task.projectId !== projectId));
+  };
 
-  const handleUpdateGrade = (projId, score, remark) => {
-    setProjects(projects.map((p) => (p.id === projId ? { ...p, score, remark, status: "Completed" } : p)));
+  const toTaskPayload = (task) => ({
+    projectAllocationID: Number(task.projectId),
+    taskStatusID: Number(task.statusId) || getTaskStatusId(task.status),
+    taskPriorityID: Number(task.priorityId) || getPriorityId(task.priority),
+    taskTitle: task.title,
+    taskDescription: task.description || null,
+    assignedScore: Number(task.assignedScore) || 100,
+    earnedScore: Number.isFinite(Number(task.grade)) && task.grade !== "" ? Number(task.grade) : null,
+    progressPercentage: task.status === "Completed" ? 100 : Number(task.progress) || 0,
+    taskAssignedDate: task.taskAssignedDate || new Date().toISOString(),
+    taskStartDate: task.taskStartDate || null,
+    taskDueDate: task.dueDate ? new Date(`${task.dueDate}T23:59:59`).toISOString() : null,
+    taskCompletedDate: task.status === "Completed" ? task.taskCompletedDate || new Date().toISOString() : null,
+    nextFollowUpDate: task.nextFollowUpDate || null,
+    facultyRemarks: task.facultyRemark || null,
+    studentRemarks: task.studentRemark || null,
+  });
+  const handleAddTask = async (task) => {
+    const response = await api.tasks.create(toTaskPayload(task));
+    const saved = response?.data || {};
+    setTasks((current) => [...current, {
+      ...task,
+      id: String(saved.taskId ?? saved.taskID),
+      statusId: saved.taskStatusId ?? saved.taskStatusID ?? task.statusId,
+      priorityId: saved.taskPriorityId ?? saved.taskPriorityID ?? task.priorityId,
+    }]);
+  };
+  const handleEditTask = async (updatedTask) => {
+    if (role === "Student") {
+      const statusId = getTaskStatusId(updatedTask.status, updatedTask.statusId);
+      await api.tasks.updateStatus(updatedTask.id, statusId, Number(updatedTask.progress) || 0, updatedTask.studentRemark || null);
+      setTasks((current) => current.map((task) => task.id === updatedTask.id ? { ...task, ...updatedTask, statusId } : task));
+      return;
+    }
+    await api.tasks.update(updatedTask.id, toTaskPayload(updatedTask));
+    setTasks((current) => current.map((task) => task.id === updatedTask.id ? { ...task, ...updatedTask } : task));
+  };
+  const handleDeleteTask = async (taskId) => {
+    await api.tasks.delete(taskId);
+    setTasks((current) => current.filter((task) => task.id !== taskId));
+  };
+  const handleToggleTaskStatus = async (taskId) => {
+    const task = tasks.find((t) => t.id === taskId);
+    const newStatus = task?.status === "Completed" ? "In Progress" : "Completed";
+    const statusId = getTaskStatusId(newStatus);
+    await api.tasks.updateStatus(taskId, statusId, newStatus === "Completed" ? 100 : task?.progress || 1);
+    setTasks((current) => current.map((item) => item.id === taskId ? { ...item, status: newStatus, statusId, progress: newStatus === "Completed" ? 100 : item.progress } : item));
+  };
+
+  const handleUpdateGrade = async (projId, score, remark) => {
+    const project = projects.find((item) => item.id === projId);
+    if (!project) return;
+    await api.projects.updateAllocation(project.id, toAllocationPayload({ ...project, score }));
+    setProjects((current) => current.map((item) => item.id === projId ? { ...item, score, remark } : item));
   };
 
   const completedTasks = tasks.filter((task) => task.status === "Completed").length;
@@ -404,8 +520,8 @@ export default function Dashboard({ role = "Admin" }) {
     return (
       <div className="crud-container">
         <div className="profile-card" style={{ display: "flex", gap: "24px", alignItems: "center" }}>
-          {loggedInUser?.avatar ? (
-            <img src={loggedInUser.avatar} alt={userName} className="profile-avatar" style={{ objectFit: "cover", width: "64px", height: "64px", borderRadius: "50%" }} />
+          {profileUser?.avatar ? (
+            <img src={profileUser.avatar} alt={userName} className="profile-avatar" style={{ objectFit: "cover", width: "64px", height: "64px", borderRadius: "50%" }} />
           ) : (
             <div className="profile-avatar">{userName.split(" ").map((p) => p[0]).join("").slice(0, 2)}</div>
           )}
@@ -415,9 +531,10 @@ export default function Dashboard({ role = "Admin" }) {
               {role} account for Student Project Management System
             </p>
             <div className="profile-grid">
-              <span><strong>Email:</strong> {loggedInUser?.email || "admin@spms.com"}</span>
+              <span><strong>Email:</strong> {profileUser?.email || "—"}</span>
               <span><strong>Role:</strong> {role}</span>
-              <span><strong>Status:</strong> Active</span>
+              {profileUser?.mobileNumber && <span><strong>Phone:</strong> {profileUser.mobileNumber}</span>}
+              <span><strong>Status:</strong> {profileUser?.isActive === false ? "Inactive" : "Active"}</span>
             </div>
           </div>
         </div>
@@ -452,7 +569,8 @@ export default function Dashboard({ role = "Admin" }) {
     // Filter projects based on status and date
     const filteredProjects = projects.filter(p => {
       const matchStatus = statusFilter === "all" || p.status === statusFilter;
-      const matchDate = dateFilter === "all" || (dateFilter === "2026" && p.id === "1") || (dateFilter === "2025" && p.id === "2");
+      const projectYear = String(p.startDate || "").slice(0, 4);
+      const matchDate = dateFilter === "all" || projectYear === dateFilter;
       return matchStatus && matchDate;
     });
 
@@ -479,7 +597,19 @@ export default function Dashboard({ role = "Admin" }) {
     const areaPoints = "0,180 0,150 80,110 160,130 240,70 320,80 400,30 480,10 480,180";
 
     const handleExport = () => {
-      alert("Generating and exporting CSV report files for SPMS...");
+      const columns = ["Project", "Status", "Student", "Faculty", "Progress", "Grade", "Start Date", "End Date"];
+      const rows = filteredProjects.map((project) => [
+        project.title, project.status, project.studentName, project.facultyName,
+        project.progress, project.score, project.startDate, project.endDate,
+      ]);
+      const escapeCsv = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+      const csv = [columns, ...rows].map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "spms-project-report.csv";
+      link.click();
+      URL.revokeObjectURL(url);
     };
 
     return (
@@ -598,10 +728,11 @@ export default function Dashboard({ role = "Admin" }) {
           </div>
         </div>
         <div className="settings-grid">
-          <label><input type="checkbox" defaultChecked /> Enable project notifications</label>
-          <label><input type="checkbox" defaultChecked /> Allow faculty evaluations</label>
-          <label><input type="checkbox" /> Maintenance mode</label>
+          <label><input type="checkbox" checked={notificationsEnabled} onChange={(event) => setNotificationsEnabled(event.target.checked)} /> Enable project reminders</label>
+          <label><input type="checkbox" checked={permissions.Faculty.grade} onChange={(event) => setPermissions((current) => ({ ...current, Faculty: { ...current.Faculty, grade: event.target.checked } }))} /> Allow faculty evaluations</label>
+          <label><input type="checkbox" checked={maintenanceNoticeEnabled} onChange={(event) => setMaintenanceNoticeEnabled(event.target.checked)} /> Show maintenance status notice</label>
         </div>
+        <p className="settings-note">Preferences are saved in this browser. The maintenance notice is informational and does not change server availability.</p>
       </div>
     );
   }
@@ -693,8 +824,8 @@ export default function Dashboard({ role = "Admin" }) {
         <section className="dashboard-hero">
           <div>
             <div className="dashboard-eyebrow">Admin Dashboard</div>
-            <h1 className="dashboard-heading">Welcome, Smit Pipalava</h1>
-            <p className="dashboard-copy">Full control for users, roles, projects, tasks, reports, and system settings.</p>
+            <h1 className="dashboard-heading">Welcome, {userName}</h1>
+            <p className="dashboard-copy">Manage users, roles, projects, tasks, reports, and system settings.</p>
           </div>
           <button className="btn-spms btn-spms-primary" onClick={() => setActiveView("projects")}>
             <FolderKanban size={17} /> Manage Projects
@@ -770,7 +901,7 @@ export default function Dashboard({ role = "Admin" }) {
 
   const renderFacultyContent = () => {
     if (activeView === "projects") return <ProjectTable title="Assigned Projects" list={assignedProjects} />;
-    if (activeView === "students") return <ManageStudents students={assignedStudents} projects={assignedProjects} onAddStudent={handleAddStudent} onEditStudent={handleEditStudent} onDeleteStudent={handleDeleteStudent} />;
+    if (activeView === "students") return <ManageStudents students={assignedStudents} projects={assignedProjects} readOnly onAddStudent={handleAddStudent} onEditStudent={handleEditStudent} onDeleteStudent={handleDeleteStudent} />;
     if (activeView === "tasks") return <ManageTasks tasks={facultyTasks} projects={assignedProjects} onAddTask={handleAddTask} onEditTask={handleEditTask} onDeleteTask={handleDeleteTask} onToggleTaskStatus={handleToggleTaskStatus} userRole="Faculty" priorityLevels={priorityLevels} onViewChange={setActiveView} />;
     if (activeView === "scores") return <ScoresRemarks projects={assignedProjects} students={students} faculty={faculty} onUpdateGrade={handleUpdateGrade} />;
     if (activeView === "reports") return <ReportsView />;
@@ -809,9 +940,30 @@ export default function Dashboard({ role = "Admin" }) {
 
   return (
     <div className="app-shell">
-      <Header activeView={activeView} role={role} userName={userName} onViewChange={setActiveView} avatar={loggedInUser?.avatar} />
+      <Header
+        activeView={activeView}
+        role={role}
+        userName={userName}
+        userId={loggedInUser?.userId ?? loggedInUser?.userID}
+        onViewChange={setActiveView}
+        onMenuToggle={() => setMobileNavOpen((open) => !open)}
+        mobileNavOpen={mobileNavOpen}
+        notificationsEnabled={notificationsEnabled}
+        canEvaluate={permissions.Faculty.grade}
+        avatar={loggedInUser?.avatar || loggedInUser?.profilePicturePath}
+      />
+      {maintenanceNoticeEnabled && <div className="maintenance-banner" role="status">Maintenance status notice enabled on this browser. Existing actions remain available.</div>}
       <div className="app-body">
-        <Sidebar activeView={activeView} onViewChange={setActiveView} role={role} userName={userName} avatar={loggedInUser?.avatar} />
+        <Sidebar
+          activeView={activeView}
+          onViewChange={setActiveView}
+          role={role}
+          userName={userName}
+          avatar={loggedInUser?.avatar || loggedInUser?.profilePicturePath}
+          mobileNavOpen={mobileNavOpen}
+          canEvaluate={permissions.Faculty.grade}
+          onCloseMobileNav={() => setMobileNavOpen(false)}
+        />
         <div className="app-content">
           <main className="main-content">{renderMainContent()}</main>
           <Footer />

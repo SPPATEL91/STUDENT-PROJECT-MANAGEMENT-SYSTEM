@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { MessageSquare, Send, CheckCircle2, AlertCircle, HelpCircle, X } from "lucide-react";
 import "./ManageDoubts.css";
+import useModalAccessibility from "./useModalAccessibility";
 
 export default function ManageDoubts({ doubts, projects, students, faculty, onAskDoubt, onReplyDoubt, userRole = "Admin" }) {
   const loggedInUser = JSON.parse(localStorage.getItem("spmsUser") || "null");
@@ -10,6 +11,7 @@ export default function ManageDoubts({ doubts, projects, students, faculty, onAs
   const [replyText, setReplyText] = useState("");
   const [activeDoubt, setActiveDoubt] = useState(null);
   const [showReplyModal, setShowReplyModal] = useState(false);
+  useModalAccessibility(showReplyModal, () => setShowReplyModal(false));
 
   // Student resolution logic
   const studentRecord = students.find((s) => s.name === userName);

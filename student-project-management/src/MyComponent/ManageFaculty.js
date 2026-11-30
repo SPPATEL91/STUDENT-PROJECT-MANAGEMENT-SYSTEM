@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Plus, Edit2, Trash2, Search } from "lucide-react";
+import useModalAccessibility from "./useModalAccessibility";
 
 export default function ManageFaculty({ faculty, onAddFaculty, onEditFaculty, onDeleteFaculty }) {
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
+  useModalAccessibility(showModal, () => setShowModal(false));
   const [isEdit, setIsEdit] = useState(false);
   const [formData, setFormData] = useState({ id: "", name: "", dept: "", designation: "Assistant Professor" });
 

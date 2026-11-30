@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Plus, Edit2, Trash2, Search, Sparkles, X, Shield, Calendar, UserCheck } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, Sparkles, X, Phone } from "lucide-react";
+import useModalAccessibility from "./useModalAccessibility";
 
 export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDeleteUser }) {
   const [search, setSearch] = useState("");
@@ -7,10 +8,23 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [isEdit, setIsEdit] = useState(false);
-  const [formData, setFormData] = useState({ id: "", name: "", email: "", role: "Student", status: "Active" });
+  const [formData, setFormData] = useState({ id: "", name: "", email: "", contactNo: "", password: "", role: "Student", status: "Active" });
+  const [operationError, setOperationError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const closeProfile = () => {
+    setShowProfileModal(false);
+    setSelectedUser(null);
+  };
+
+  useModalAccessibility(showModal || showProfileModal, () => {
+    setShowModal(false);
+    closeProfile();
+  });
 
   const handleOpenAdd = () => {
-    setFormData({ id: "", name: "", email: "", role: roles[0] || "Student", status: "Active" });
+    setFormData({ id: "", name: "", email: "", contactNo: "", password: "", role: roles[0] || "Student", status: "Active" });
+    setOperationError("");
     setIsEdit(false);
     setShowModal(true);
   };
@@ -21,9 +35,12 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
       id: user.id,
       name: user.name,
       email: user.email,
+      contactNo: user.contactNo || "",
+      password: "",
       role: user.role || "Student",
-      status: user.status || "Active"
+      status: getUserStatus(user)
     });
+    setOperationError("");
     setIsEdit(true);
     setShowModal(true);
   };
@@ -33,26 +50,36 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
     setShowProfileModal(true);
   };
 
-  const handleDelete = (user, e) => {
+  const handleDelete = async (user, e) => {
     e.stopPropagation();
     if (window.confirm(`Are you sure you want to delete user "${user.name}"?`)) {
-      onDeleteUser(user.id);
+      setOperationError("");
+      try {
+        await onDeleteUser(user.id);
+      } catch (error) {
+        setOperationError(error.message || "Could not delete the user.");
+      }
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.email.trim()) return;
-
-    if (isEdit) {
-      onEditUser(formData);
-    } else {
-      onAddUser({
-        ...formData,
-        id: Date.now().toString(),
-      });
+    if (!isEdit && formData.password.length < 10) {
+      setOperationError("Set a password with at least 10 characters.");
+      return;
     }
-    setShowModal(false);
+    setSaving(true);
+    setOperationError("");
+    try {
+      if (isEdit) await onEditUser(formData);
+      else await onAddUser({ ...formData, id: Date.now().toString() });
+      setShowModal(false);
+    } catch (error) {
+      setOperationError(error.message || "Could not save the user.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const filteredUsers = users.filter(
@@ -91,6 +118,8 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
     return { backgroundColor: "#10b981" };
   };
 
+  const getUserStatus = (user) => user.isActive === false ? "Inactive" : user.status || "Active";
+
   return (
     <div className="crud-container">
       <div className="page-header">
@@ -104,6 +133,7 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
           <Plus size={16} /> Add User
         </button>
       </div>
+      {operationError && !showModal && <div role="alert" className="auth-error-message">{operationError}</div>}
 
       <div className="action-bar">
         <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
@@ -128,9 +158,9 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
           const initials = getInitials(user.name);
           const rStyle = getRoleBadgeStyle(user.role);
           const avStyle = getAvatarStyle(user.role);
-          const statusVal = user.status || "Active";
+          const statusVal = getUserStatus(user);
           return (
-            <div className="user-card" key={user.id} onClick={() => handleOpenProfile(user)}>
+            <div className="user-card" key={user.id}>
               {user.avatar ? (
                 <img src={user.avatar} alt={user.name} className="user-card-avatar" style={{ objectFit: "cover", border: "1px solid var(--border)" }} />
               ) : (
@@ -143,18 +173,18 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
 
               <div style={{ display: "flex", gap: "8px", margin: "4px 0 16px" }}>
                 <span className="badge-spms" style={rStyle}>{user.role}</span>
-                <span className="badge-spms badge-spms-completed" style={{ fontSize: "10px", padding: "4px 8px" }}>{statusVal}</span>
+                <span className={`badge-spms badge-spms-${statusVal.toLowerCase()}`} style={{ fontSize: "10px", padding: "4px 8px" }}>{statusVal}</span>
               </div>
 
               <div className="user-card-footer" onClick={(e) => e.stopPropagation()}>
-                <button className="btn-spms btn-spms-secondary" style={{ padding: "6px 12px", fontSize: "12px" }} onClick={() => handleOpenProfile(user)}>
+                <button type="button" className="btn-spms btn-spms-secondary" aria-label={`View ${user.name}'s profile`} style={{ padding: "6px 12px", fontSize: "12px" }} onClick={() => handleOpenProfile(user)}>
                   View Profile
                 </button>
                 <div style={{ display: "inline-flex", gap: "4px" }}>
-                  <button className="btn-spms btn-spms-warning" style={{ padding: "6px", minWidth: "30px" }} onClick={(e) => handleOpenEdit(user, e)}>
+                  <button type="button" className="btn-spms btn-spms-warning" aria-label={`Edit ${user.name}`} style={{ padding: "6px", minWidth: "38px", minHeight: "38px" }} onClick={(e) => handleOpenEdit(user, e)}>
                     <Edit2 size={12} />
                   </button>
-                  <button className="btn-spms btn-spms-danger" style={{ padding: "6px", minWidth: "30px" }} onClick={(e) => handleDelete(user, e)}>
+                  <button type="button" className="btn-spms btn-spms-danger" aria-label={`Delete ${user.name}`} style={{ padding: "6px", minWidth: "38px", minHeight: "38px" }} onClick={(e) => handleDelete(user, e)}>
                     <Trash2 size={12} />
                   </button>
                 </div>
@@ -179,6 +209,7 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
         <div className="modal-backdrop-spms">
           <div className="modal-content-spms">
             <h2 className="modal-title">{isEdit ? "Edit User Details" : "Register New User"}</h2>
+            {operationError && <div role="alert" className="auth-error-message">{operationError}</div>}
             <form onSubmit={handleSubmit}>
               <div className="form-group-spms">
                 <label htmlFor="userName">Full Name</label>
@@ -192,6 +223,16 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
                   required
                 />
               </div>
+
+              <div className="form-group-spms">
+                <label htmlFor="userMobile">Mobile Number</label>
+                <input id="userMobile" type="tel" autoComplete="tel" maxLength={15} className="form-control-spms" value={formData.contactNo} onChange={(e) => setFormData({ ...formData, contactNo: e.target.value })} required />
+              </div>
+
+              {!isEdit && <div className="form-group-spms">
+                <label htmlFor="userPassword">Initial Password</label>
+                <input id="userPassword" type="password" autoComplete="new-password" minLength={10} className="form-control-spms" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} required />
+              </div>}
 
               <div className="form-group-spms">
                 <label htmlFor="userEmail">Email Address</label>
@@ -231,7 +272,7 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                 >
                   <option value="Active">Active</option>
-                  <option value="Suspended">Suspended</option>
+                  <option value="Inactive">Inactive</option>
                 </select>
               </div>
 
@@ -239,8 +280,8 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
                 <button type="button" className="btn-spms btn-spms-secondary" onClick={() => setShowModal(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-spms btn-spms-primary">
-                  {isEdit ? "Update User" : "Add User"}
+                <button type="submit" className="btn-spms btn-spms-primary" disabled={saving}>
+                  {saving ? "Saving…" : isEdit ? "Update User" : "Add User"}
                 </button>
               </div>
             </form>
@@ -250,10 +291,10 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
 
       {/* Profile Detail Popup Modal */}
       {showProfileModal && selectedUser && (
-        <div className="modal-backdrop-spms" onClick={() => { setShowProfileModal(false); setSelectedUser(null); }}>
-          <div className="modal-content-spms" style={{ maxWidth: "440px", textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-backdrop-spms" onMouseDown={(event) => { if (event.target === event.currentTarget) closeProfile(); }}>
+          <section className="modal-content-spms" role="dialog" aria-modal="true" aria-labelledby="user-profile-title" style={{ maxWidth: "440px", textAlign: "center" }}>
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <button style={{ background: "none", border: 0, cursor: "pointer", color: "var(--text-secondary)" }} onClick={() => { setShowProfileModal(false); setSelectedUser(null); }}>
+              <button type="button" aria-label="Close user profile" className="task-drawer-close" onClick={closeProfile}>
                 <X size={18} />
               </button>
             </div>
@@ -266,35 +307,27 @@ export default function ManageUsers({ users, roles, onAddUser, onEditUser, onDel
               </div>
             )}
 
-            <h2 style={{ fontSize: "20px", fontWeight: "800", color: "var(--text-primary)" }}>{selectedUser.name}</h2>
+            <h2 id="user-profile-title" style={{ fontSize: "20px", fontWeight: "800", color: "var(--text-primary)" }}>{selectedUser.name}</h2>
             <div style={{ color: "var(--text-secondary)", fontSize: "14px", marginTop: "4px" }}>{selectedUser.email}</div>
 
             <div style={{ display: "flex", gap: "8px", justifyContent: "center", margin: "16px 0 24px" }}>
               <span className="badge-spms" style={getRoleBadgeStyle(selectedUser.role)}>{selectedUser.role}</span>
-              <span className="badge-spms badge-spms-completed">{selectedUser.status || "Active"}</span>
+              <span className={`badge-spms badge-spms-${getUserStatus(selectedUser).toLowerCase()}`}>{getUserStatus(selectedUser)}</span>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px", borderTop: "1px solid var(--border)", paddingTop: "20px", textAlign: "left" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px" }}>
-                <Shield size={16} style={{ color: "var(--primary-secondary)" }} />
-                <span><strong>Role Permissions:</strong> System {selectedUser.role} Level</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px" }}>
-                <Calendar size={16} style={{ color: "var(--primary-secondary)" }} />
-                <span><strong>Account Created:</strong> 2026-06-10</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px" }}>
-                <UserCheck size={16} style={{ color: "var(--primary-secondary)" }} />
-                <span><strong>Last Session Login:</strong> Active Now</span>
-              </div>
+              {selectedUser.contactNo && <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px" }}>
+                <Phone size={16} style={{ color: "var(--primary-secondary)" }} />
+                <span><strong>Phone:</strong> {selectedUser.contactNo}</span>
+              </div>}
             </div>
 
             <div className="modal-actions-spms" style={{ marginTop: "28px", justifyContent: "center" }}>
-              <button type="button" className="btn-spms btn-spms-primary" style={{ width: "100%" }} onClick={() => { setShowProfileModal(false); setSelectedUser(null); }}>
+              <button type="button" className="btn-spms btn-spms-primary" style={{ width: "100%" }} onClick={closeProfile}>
                 Close Profile
               </button>
             </div>
-          </div>
+          </section>
         </div>
       )}
     </div>

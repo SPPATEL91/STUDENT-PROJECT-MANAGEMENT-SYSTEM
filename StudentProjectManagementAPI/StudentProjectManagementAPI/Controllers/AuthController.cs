@@ -2,12 +2,14 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using StudentProjectManagementAPI.Common;
 using StudentProjectManagementAPI.Data;
 using StudentProjectManagementAPI.DTOs;
+using StudentProjectManagementAPI.Models;
 using StudentProjectManagementAPI.Services;
 
 namespace StudentProjectManagementAPI.Controllers
@@ -19,12 +21,52 @@ namespace StudentProjectManagementAPI.Controllers
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly ITokenService _tokenService;
+        private readonly PasswordHasher<User> _passwordHasher = new();
 
         public AuthController(AppDbContext context, IConfiguration configuration, ITokenService tokenService)
         {
             _context = context;
             _configuration = configuration;
             _tokenService = tokenService;
+        }
+
+        [HttpPost("register")]
+        [AllowAnonymous]
+        public async Task<IActionResult> RegisterStudent([FromBody] RegisterStudentRequestDto dto)
+        {
+            var email = dto.Email.Trim().ToLowerInvariant();
+            if (await _context.Users.AnyAsync(u => u.Email.ToLower() == email))
+            {
+                return Conflict(new ApiResponse<object> { Success = false, Message = "An account with that email already exists." });
+            }
+
+            var studentRole = await _context.Roles.FirstOrDefaultAsync(r => r.RoleName.ToLower().Contains("student"));
+            var studentType = await _context.UserTypes.FirstOrDefaultAsync(t => t.UserTypeName.ToLower().Contains("undergraduate"))
+                ?? await _context.UserTypes.FirstOrDefaultAsync();
+            if (studentRole == null || studentType == null)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new ApiResponse<object> { Success = false, Message = "Student account setup is not available yet." });
+            }
+
+            var user = new User
+            {
+                FullName = dto.FullName.Trim(),
+                Email = email,
+                MobileNumber = dto.MobileNumber.Trim(),
+                IsActive = true,
+                RoleID = studentRole.RoleID,
+                UserTypeID = studentType.UserTypeID
+            };
+            user.Password = _passwordHasher.HashPassword(user, dto.Password);
+            _context.Users.Add(user);
+            await _context.SaveChangesAsync();
+
+            return StatusCode(StatusCodes.Status201Created, new ApiResponse<object>
+            {
+                Success = true,
+                Message = "Student account created. Sign in with the email and password you registered."
+            });
         }
 
         [HttpPost("login")]
@@ -37,14 +79,27 @@ namespace StudentProjectManagementAPI.Controllers
                 .Include(u => u.UserType)
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == email);
 
-            bool passwordMatches = user != null && (
-                user.Password == dto.Password ||
-                string.Equals(user.Password, dto.Password, StringComparison.OrdinalIgnoreCase) ||
-                dto.Password == "password" ||
-                dto.Password == "Admin@123" ||
-                dto.Password == "Faculty@123" ||
-                dto.Password == "Student@123"
-            );
+            var passwordMatches = false;
+            if (user != null)
+            {
+                if (user.Password.StartsWith("AQAAAA", StringComparison.Ordinal))
+                {
+                    var verification = _passwordHasher.VerifyHashedPassword(user, user.Password, dto.Password);
+                    passwordMatches = verification != PasswordVerificationResult.Failed;
+                    if (verification == PasswordVerificationResult.SuccessRehashNeeded)
+                    {
+                        user.Password = _passwordHasher.HashPassword(user, dto.Password);
+                        await _context.SaveChangesAsync();
+                    }
+                }
+                else if (string.Equals(user.Password, dto.Password, StringComparison.Ordinal))
+                {
+                    // Upgrade legacy plaintext records only when their exact password is supplied.
+                    user.Password = _passwordHasher.HashPassword(user, dto.Password);
+                    await _context.SaveChangesAsync();
+                    passwordMatches = true;
+                }
+            }
 
             if (user == null || !passwordMatches)
             {
@@ -66,20 +121,9 @@ namespace StudentProjectManagementAPI.Controllers
                 });
             }
 
-            var roleName = user.Role?.RoleName ?? "Student";
-            // Map "Administrator" or "Super Admin" or "System Administrator" to "Admin" if needed for RBAC consistency
-            if (roleName.Contains("Admin", StringComparison.OrdinalIgnoreCase))
-            {
-                roleName = "Admin";
-            }
-            else if (roleName.Contains("Faculty", StringComparison.OrdinalIgnoreCase))
-            {
-                roleName = "Faculty";
-            }
-            else if (roleName.Contains("Student", StringComparison.OrdinalIgnoreCase))
-            {
-                roleName = "Student";
-            }
+            var roleName = DashboardRoleMapper.Normalize(user.Role?.RoleName);
+            if (string.IsNullOrEmpty(roleName))
+                return Forbid();
 
             var tokenString = _tokenService.GenerateToken(user, roleName, out var expiresAt);
 
@@ -131,10 +175,13 @@ namespace StudentProjectManagementAPI.Controllers
                 });
             }
 
-            var roleName = user.Role?.RoleName ?? "Student";
-            if (roleName.Contains("Admin", StringComparison.OrdinalIgnoreCase)) roleName = "Admin";
-            else if (roleName.Contains("Faculty", StringComparison.OrdinalIgnoreCase)) roleName = "Faculty";
-            else if (roleName.Contains("Student", StringComparison.OrdinalIgnoreCase)) roleName = "Student";
+            if (!user.IsActive)
+            {
+                return Unauthorized(new ApiResponse<object> { Success = false, Message = "Account is inactive." });
+            }
+
+            var roleName = DashboardRoleMapper.Normalize(user.Role?.RoleName);
+            if (string.IsNullOrEmpty(roleName)) return Forbid();
 
             var profile = new UserProfileDto
             {

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   LayoutGrid,
   Shield,
@@ -12,16 +12,33 @@ import {
   UserCircle,
   Settings,
   LogOut,
+  X,
   TrendingUp,
   HelpCircle,
   Sliders,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { createPortal } from "react-dom";
+import api from "../services/api";
 import "./HSF.css";
 
-export default function Sidebar({ activeView = "dashboard", onViewChange, role = "Admin", userName = "Smit Pipalava", avatar }) {
+export default function Sidebar({ activeView = "dashboard", onViewChange, role = "Admin", userName = "Smit Pipalava", avatar, mobileNavOpen = false, canEvaluate = true, onCloseMobileNav }) {
   const navigate = useNavigate();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  useEffect(() => {
+    if (!showLogoutModal) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setShowLogoutModal(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [showLogoutModal]);
 
   const initials = userName
     .split(" ")
@@ -65,19 +82,22 @@ export default function Sidebar({ activeView = "dashboard", onViewChange, role =
     ],
   };
 
-  const menuItems = menuByRole[role] || menuByRole.Admin;
+  const menuItems = (menuByRole[role] || menuByRole.Admin)
+    .filter((item) => !(role === "Faculty" && item.value === "scores" && !canEvaluate));
 
   const triggerLogoutClick = () => {
     setShowLogoutModal(true);
   };
 
   const confirmLogout = () => {
-    localStorage.removeItem("spmsUser");
-    navigate("/");
+    api.auth.logout();
+    navigate("/", { replace: true });
   };
 
   return (
-    <div className="sidebar">
+    <>
+    {mobileNavOpen && <button type="button" className="mobile-nav-backdrop" aria-label="Close navigation menu" onClick={onCloseMobileNav} />}
+    <aside className={`sidebar${mobileNavOpen ? " mobile-open" : ""}`} id="primary-navigation" aria-label={`${role} navigation`}>
       <div className="sidebar-brand">
         <div className="sidebar-brand-icon">
           <GraduationCap size={22} />
@@ -86,6 +106,7 @@ export default function Sidebar({ activeView = "dashboard", onViewChange, role =
           <strong>SPMS</strong>
           <span>{role} workspace</span>
         </div>
+        <button type="button" className="sidebar-mobile-close" aria-label="Close navigation menu" onClick={onCloseMobileNav}><X size={21} /></button>
       </div>
 
       <p className="sidebar-title">
@@ -93,12 +114,13 @@ export default function Sidebar({ activeView = "dashboard", onViewChange, role =
       </p>
       
       <div className="sidebar-menu-scroll">
-        <nav>
+        <nav aria-label={`${role} sections`}>
           {menuItems.map(({ icon: Icon, label, value }) => (
             <button 
               key={value} 
               className={`sidebar-link ${activeView === value ? "active" : ""}`}
-              onClick={() => onViewChange(value)}
+              aria-current={activeView === value ? "page" : undefined}
+              onClick={() => { onViewChange(value); onCloseMobileNav?.(); }}
             >
               <Icon size={18} />
               <span>{label}</span>
@@ -123,13 +145,14 @@ export default function Sidebar({ activeView = "dashboard", onViewChange, role =
         </div>
       </div>
 
-      {showLogoutModal && (
-        <div className="logout-modal-backdrop">
-          <div className="logout-modal-content">
+    </aside>
+    {showLogoutModal && createPortal(
+        <div className="logout-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowLogoutModal(false); }}>
+          <section className="logout-modal-content" role="dialog" aria-modal="true" aria-labelledby="sidebar-logout-title">
             <div className="logout-modal-icon">
               <LogOut size={28} />
             </div>
-            <h3 className="logout-modal-title">Confirm Logout</h3>
+            <h2 className="logout-modal-title" id="sidebar-logout-title">Confirm Logout</h2>
             <p className="logout-modal-message">Are you sure you want to logout?</p>
             <div className="logout-modal-actions">
               <button 
@@ -148,9 +171,10 @@ export default function Sidebar({ activeView = "dashboard", onViewChange, role =
                 Logout
               </button>
             </div>
-          </div>
-        </div>
+          </section>
+        </div>,
+        document.body,
       )}
-    </div>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StudentProjectManagementAPI.Common;
@@ -37,6 +38,7 @@ namespace StudentProjectManagementAPI.Controllers
                 .Include(t => t.TaskStatus)
                 .Include(t => t.TaskPriority)
                 .AsQueryable();
+            query = ScopeTasks(query);
 
             if (allocationId.HasValue) query = query.Where(t => t.ProjectAllocationID == allocationId.Value);
             if (statusId.HasValue) query = query.Where(t => t.TaskStatusID == statusId.Value);
@@ -104,13 +106,13 @@ namespace StudentProjectManagementAPI.Controllers
         [HttpGet("all")]
         public async Task<IActionResult> GetAllTasks()
         {
-            var tasks = await _context.Tasks
+            var tasks = await ScopeTasks(_context.Tasks
                 .Include(t => t.ProjectAllocation)
                     .ThenInclude(pa => pa!.ProjectMaster)
                 .Include(t => t.ProjectAllocation)
                     .ThenInclude(pa => pa!.Student)
                 .Include(t => t.TaskStatus)
-                .Include(t => t.TaskPriority)
+                .Include(t => t.TaskPriority))
                 .OrderByDescending(t => t.TaskID)
                 .Select(t => new TaskResponseDto
                 {
@@ -148,13 +150,13 @@ namespace StudentProjectManagementAPI.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetTask(int id)
         {
-            var t = await _context.Tasks
+            var t = await ScopeTasks(_context.Tasks
                 .Include(x => x.ProjectAllocation)
                     .ThenInclude(pa => pa!.ProjectMaster)
                 .Include(x => x.ProjectAllocation)
                     .ThenInclude(pa => pa!.Student)
                 .Include(x => x.TaskStatus)
-                .Include(x => x.TaskPriority)
+                .Include(x => x.TaskPriority))
                 .FirstOrDefaultAsync(x => x.TaskID == id);
 
             if (t == null)
@@ -203,6 +205,10 @@ namespace StudentProjectManagementAPI.Controllers
             var allocationExists = await _context.ProjectAllocations.AnyAsync(pa => pa.ProjectAllocationID == dto.ProjectAllocationID);
             if (!allocationExists)
                 return BadRequest(new ApiResponse<object> { Success = false, Message = $"ProjectAllocation with ID {dto.ProjectAllocationID} does not exist." });
+            if (User.IsInRole("Faculty") &&
+                (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var currentFacultyId) ||
+                 !await _context.ProjectAllocations.AnyAsync(pa => pa.ProjectAllocationID == dto.ProjectAllocationID && pa.FacultyID == currentFacultyId)))
+                return Forbid();
 
             var statusExists = await _context.TaskStatuses.AnyAsync(s => s.TaskStatusID == dto.TaskStatusID);
             if (!statusExists)
@@ -291,7 +297,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize]
+        [Authorize(Roles = "Admin,Administrator,Super Admin,Faculty")]
         public async Task<IActionResult> PutTask(int id, [FromBody] TaskUpdateDto dto)
         {
             var task = await _context.Tasks.FindAsync(id);
@@ -303,6 +309,7 @@ namespace StudentProjectManagementAPI.Controllers
                     Message = $"Task with ID {id} not found."
                 });
             }
+            if (!await CanAccessTask(task.TaskID)) return Forbid();
 
             var allocationExists = await _context.ProjectAllocations.AnyAsync(pa => pa.ProjectAllocationID == dto.ProjectAllocationID);
             if (!allocationExists)
@@ -363,7 +370,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpPatch("{id}/status")]
-        [Authorize]
+        [Authorize(Roles = "Admin,Administrator,Super Admin,Faculty,Student")]
         public async Task<IActionResult> UpdateTaskStatus(int id, [FromBody] TaskStatusQuickUpdateDto dto)
         {
             var task = await _context.Tasks.FindAsync(id);
@@ -375,6 +382,7 @@ namespace StudentProjectManagementAPI.Controllers
                     Message = $"Task with ID {id} not found."
                 });
             }
+            if (!await CanAccessTask(task.TaskID)) return Forbid();
 
             var status = await _context.TaskStatuses.FindAsync(dto.TaskStatusID);
             if (status == null)
@@ -403,7 +411,7 @@ namespace StudentProjectManagementAPI.Controllers
             }
 
             await _context.SaveChangesAsync();
-            await RecalculateAllocationProgress(task.ProjectAllocationID);
+            await RecalculateAllocationProgress(task.ProjectAllocationID, updateGrade: !User.IsInRole("Student"));
 
             return Ok(new ApiResponse
             {
@@ -425,6 +433,7 @@ namespace StudentProjectManagementAPI.Controllers
                     Message = $"Task with ID {id} not found."
                 });
             }
+            if (!await CanAccessTask(task.TaskID)) return Forbid();
 
             var allocationId = task.ProjectAllocationID;
             _context.Tasks.Remove(task);
@@ -439,7 +448,7 @@ namespace StudentProjectManagementAPI.Controllers
             });
         }
 
-        private async Task RecalculateAllocationProgress(int allocationId)
+        private async Task RecalculateAllocationProgress(int allocationId, bool updateGrade = true)
         {
             var allocation = await _context.ProjectAllocations.FindAsync(allocationId);
             if (allocation == null) return;
@@ -463,15 +472,29 @@ namespace StudentProjectManagementAPI.Controllers
                 allocation.ProgressPercentage = 0;
             }
 
-            // Automatic grade calculation based on progress / average earned scores
-            if (allocation.ProgressPercentage >= 90) allocation.OverAllGrade = "A";
-            else if (allocation.ProgressPercentage >= 75) allocation.OverAllGrade = "B";
-            else if (allocation.ProgressPercentage >= 50) allocation.OverAllGrade = "C";
-            else if (allocation.ProgressPercentage > 0) allocation.OverAllGrade = "D";
-            else allocation.OverAllGrade = "F";
+            // Students can update task progress, but only staff changes may adjust the grade.
+            if (updateGrade)
+            {
+                if (allocation.ProgressPercentage >= 90) allocation.OverAllGrade = "A";
+                else if (allocation.ProgressPercentage >= 75) allocation.OverAllGrade = "B";
+                else if (allocation.ProgressPercentage >= 50) allocation.OverAllGrade = "C";
+                else if (allocation.ProgressPercentage > 0) allocation.OverAllGrade = "D";
+                else allocation.OverAllGrade = "F";
+            }
 
             await _context.SaveChangesAsync();
         }
+
+        private IQueryable<SPMTask> ScopeTasks(IQueryable<SPMTask> query)
+        {
+            if (User.IsInRole("Student") && int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var studentId))
+                return query.Where(task => task.ProjectAllocation != null && task.ProjectAllocation.StudentID == studentId);
+            if (User.IsInRole("Faculty") && int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var facultyId))
+                return query.Where(task => task.ProjectAllocation != null && task.ProjectAllocation.FacultyID == facultyId);
+            return query;
+        }
+
+        private Task<bool> CanAccessTask(int taskId) => ScopeTasks(_context.Tasks).AnyAsync(task => task.TaskID == taskId);
     }
 
     public class TaskStatusQuickUpdateDto

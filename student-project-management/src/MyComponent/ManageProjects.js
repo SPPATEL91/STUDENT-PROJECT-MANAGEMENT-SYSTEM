@@ -1,5 +1,11 @@
 import React, { useState } from "react";
 import { Plus, Edit2, Trash2, Search, Eye, Sparkles, FolderPlus } from "lucide-react";
+import useModalAccessibility from "./useModalAccessibility";
+
+function getStatusClass(status = "Not Started") {
+  const normalized = status.toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+  return `badge-spms badge-spms-${normalized}`;
+}
 
 export default function ManageProjects({ projects, students, faculty, tasks = [], onAddProject, onEditProject, onDeleteProject, priorityLevels = [] }) {
   const [search, setSearch] = useState("");
@@ -12,6 +18,7 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
   const [isEdit, setIsEdit] = useState(false);
   const [formData, setFormData] = useState({
     id: "",
+    projectId: "",
     title: "",
     description: "",
     studentId: "",
@@ -21,12 +28,20 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
     score: "",
     remark: ""
   });
+  const [operationError, setOperationError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useModalAccessibility(showModal || showViewModal, () => {
+    setShowModal(false);
+    setShowViewModal(false);
+  });
 
   const itemsPerPage = 5;
 
   const handleOpenAdd = () => {
     setFormData({
       id: "",
+      projectId: "",
       title: "",
       description: "",
       studentId: students[0]?.id || "",
@@ -44,6 +59,7 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
     e.stopPropagation();
     setFormData({
       id: proj.id,
+      projectId: proj.projectId,
       title: proj.title,
       description: proj.description || "",
       studentId: proj.studentId || "",
@@ -62,26 +78,32 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
     setShowViewModal(true);
   };
 
-  const handleDelete = (proj, e) => {
+  const handleDelete = async (proj, e) => {
     e.stopPropagation();
     if (window.confirm(`Are you sure you want to delete project "${proj.title}"?`)) {
-      onDeleteProject(proj.id);
+      setOperationError("");
+      try {
+        await onDeleteProject(proj.id);
+      } catch (error) {
+        setOperationError(error.message || "Could not delete the project.");
+      }
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.title.trim()) return;
-
-    if (isEdit) {
-      onEditProject(formData);
-    } else {
-      onAddProject({
-        ...formData,
-        id: Date.now().toString(),
-      });
+    setSaving(true);
+    setOperationError("");
+    try {
+      if (isEdit) await onEditProject(formData);
+      else await onAddProject({ ...formData, id: Date.now().toString() });
+      setShowModal(false);
+    } catch (error) {
+      setOperationError(error.message || "Could not save the project.");
+    } finally {
+      setSaving(false);
     }
-    setShowModal(false);
   };
 
   const getStudentName = (stuId) => {
@@ -116,7 +138,8 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
 
   // Pagination
   const totalPages = Math.ceil(filteredProjects.length / itemsPerPage) || 1;
-  const indexOfLastItem = currentPage * itemsPerPage;
+  const activePage = Math.min(currentPage, totalPages);
+  const indexOfLastItem = activePage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentProjects = filteredProjects.slice(indexOfFirstItem, indexOfLastItem);
 
@@ -135,6 +158,7 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
           <Plus size={16} /> Add Project
         </button>
       </div>
+      {operationError && !showModal && <div role="alert" className="auth-error-message">{operationError}</div>}
 
       <div className="action-bar">
         <div className="action-bar-left">
@@ -155,6 +179,7 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
 
           <select
             className="filter-select"
+            aria-label="Filter projects by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
@@ -169,6 +194,7 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
 
           <select
             className="filter-select"
+            aria-label="Filter projects by priority"
             value={priorityFilter}
             onChange={(e) => {
               setPriorityFilter(e.target.value);
@@ -204,10 +230,22 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
               const progressVal = getProjectProgress(proj.id);
               const priorityVal = proj.priority || "Medium";
               return (
-                <tr key={proj.id} onClick={() => handleOpenView(proj)} style={{ cursor: "pointer" }}>
+                <tr
+                  key={proj.id}
+                  className="project-table-row"
+                  tabIndex={0}
+                  aria-label={`View ${proj.title}`}
+                  onClick={() => handleOpenView(proj)}
+                  onKeyDown={(event) => {
+                    if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                      event.preventDefault();
+                      handleOpenView(proj);
+                    }
+                  }}
+                >
                   <td>
                     <strong style={{ fontSize: "14px", color: "var(--primary-dark)" }}>{proj.title}</strong>
-                    <p className="muted-text table-note" style={{ maxWidth: "340px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <p className="muted-text table-note">
                       {proj.description || "No abstract provided."}
                     </p>
                   </td>
@@ -252,19 +290,19 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
                     </span>
                   </td>
                   <td>
-                    <span className={`badge-spms badge-spms-${proj.status.toLowerCase().replace(" ", "-")}`}>
+                    <span className={getStatusClass(proj.status)}>
                       {proj.status}
                     </span>
                   </td>
                   <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
-                    <div style={{ display: "inline-flex", gap: "6px" }}>
-                      <button className="btn-spms btn-spms-secondary" style={{ padding: "6px 10px" }} onClick={() => handleOpenView(proj)}>
+                    <div className="project-row-actions">
+                      <button type="button" className="btn-spms btn-spms-secondary project-action-btn" aria-label={`View ${proj.title}`} onClick={() => handleOpenView(proj)}>
                         <Eye size={13} /> View
                       </button>
-                      <button className="btn-spms btn-spms-warning" style={{ padding: "6px 10px" }} onClick={(e) => handleOpenEdit(proj, e)}>
+                      <button type="button" className="btn-spms btn-spms-warning project-action-btn" aria-label={`Edit ${proj.title}`} onClick={(e) => handleOpenEdit(proj, e)}>
                         <Edit2 size={13} /> Edit
                       </button>
-                      <button className="btn-spms btn-spms-danger" style={{ padding: "6px 10px" }} onClick={(e) => handleDelete(proj, e)}>
+                      <button type="button" className="btn-spms btn-spms-danger project-action-btn" aria-label={`Delete ${proj.title}`} onClick={(e) => handleDelete(proj, e)}>
                         <Trash2 size={13} /> Delete
                       </button>
                     </div>
@@ -295,7 +333,9 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
             <button
               key={pageNumber}
               type="button"
-              className={`pagination-btn ${currentPage === pageNumber ? "active" : ""}`}
+              className={`pagination-btn ${activePage === pageNumber ? "active" : ""}`}
+              aria-current={activePage === pageNumber ? "page" : undefined}
+              aria-label={`Go to page ${pageNumber}`}
               onClick={() => paginate(pageNumber)}
             >
               {pageNumber}
@@ -306,9 +346,10 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
 
       {/* Add/Edit Modal */}
       {showModal && (
-        <div className="modal-backdrop-spms">
-          <div className="modal-content-spms">
-            <h2 className="modal-title">{isEdit ? "Edit Project Details" : "Create New Project"}</h2>
+        <div className="modal-backdrop-spms" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowModal(false); }}>
+          <section className="modal-content-spms" role="dialog" aria-modal="true" aria-labelledby="project-form-title">
+            <h2 className="modal-title" id="project-form-title">{isEdit ? "Edit Project Details" : "Create New Project"}</h2>
+            {operationError && <div role="alert" className="auth-error-message">{operationError}</div>}
             <form onSubmit={handleSubmit}>
               <div className="form-group-spms">
                 <label htmlFor="projTitle">Project Title</label>
@@ -402,20 +443,20 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
                 <button type="button" className="btn-spms btn-spms-secondary" onClick={() => setShowModal(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-spms btn-spms-primary">
-                  {isEdit ? "Update Project" : "Add Project"}
+                <button type="submit" className="btn-spms btn-spms-primary" disabled={saving}>
+                  {saving ? "Saving…" : isEdit ? "Update Project" : "Add Project"}
                 </button>
               </div>
             </form>
-          </div>
+          </section>
         </div>
       )}
 
       {/* View Details Modal */}
       {showViewModal && selectedProject && (
-        <div className="modal-backdrop-spms">
-          <div className="modal-content-spms" style={{ maxWidth: "550px" }}>
-            <h2 className="modal-title">Project Details</h2>
+        <div className="modal-backdrop-spms" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowViewModal(false); }}>
+          <section className="modal-content-spms project-details-modal" role="dialog" aria-modal="true" aria-labelledby="project-details-title">
+            <h2 className="modal-title" id="project-details-title">Project Details</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <div>
                 <span className="task-drawer-label">Project Title</span>
@@ -427,7 +468,7 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
                 <p style={{ fontSize: "14px", lineHeight: "1.5", color: "var(--text-primary)" }}>{selectedProject.description || "No description provided."}</p>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+              <div className="project-detail-people">
                 <div>
                   <span className="task-drawer-label">Student Name</span>
                   <div className="task-drawer-value">{getStudentName(selectedProject.studentId)}</div>
@@ -438,11 +479,11 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px", alignItems: "center" }}>
+              <div className="project-detail-metadata">
                 <div>
                   <span className="task-drawer-label">Status</span>
                   <div>
-                    <span className={`badge-spms badge-spms-${selectedProject.status.toLowerCase().replace(" ", "-")}`}>
+                    <span className={getStatusClass(selectedProject.status)}>
                       {selectedProject.status}
                     </span>
                   </div>
@@ -517,7 +558,7 @@ export default function ManageProjects({ projects, students, faculty, tasks = []
                 Close Details
               </button>
             </div>
-          </div>
+          </section>
         </div>
       )}
     </div>

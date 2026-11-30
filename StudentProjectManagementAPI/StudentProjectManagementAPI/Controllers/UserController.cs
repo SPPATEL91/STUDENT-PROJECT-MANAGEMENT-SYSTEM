@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StudentProjectManagementAPI.Common;
@@ -10,9 +11,10 @@ namespace StudentProjectManagementAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    [Authorize(Roles = "Admin,Administrator,Super Admin,Faculty")]
     public class UserController : ControllerBase
     {
+        private static readonly PasswordHasher<User> PasswordHasher = new();
         private readonly AppDbContext _context;
 
         public UserController(AppDbContext context)
@@ -21,6 +23,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetUsers([FromQuery] PaginationParams pagination, [FromQuery] int? roleId = null, [FromQuery] string? role = null, [FromQuery] bool? isActive = null)
         {
             var query = _context.Users
@@ -91,6 +94,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("all")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetAllUsers()
         {
             var users = await _context.Users
@@ -123,11 +127,17 @@ namespace StudentProjectManagementAPI.Controllers
         [HttpGet("students")]
         public async Task<IActionResult> GetStudents()
         {
-            var students = await _context.Users
+            var studentQuery = _context.Users
                 .Include(u => u.Role)
                 .Include(u => u.UserType)
                 .Where(u => (u.Role != null && u.Role.RoleName.ToLower().Contains("student")) ||
-                            (u.UserType != null && u.UserType.UserTypeName.ToLower().Contains("student")))
+                            (u.UserType != null && u.UserType.UserTypeName.ToLower().Contains("student")));
+            if (User.IsInRole("Faculty"))
+            {
+                if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var facultyId)) return Forbid();
+                studentQuery = studentQuery.Where(student => _context.ProjectAllocations.Any(allocation => allocation.StudentID == student.UserID && allocation.FacultyID == facultyId));
+            }
+            var students = await studentQuery
                 .OrderBy(u => u.FullName)
                 .Select(u => new UserResponseDto
                 {
@@ -201,6 +211,13 @@ namespace StudentProjectManagementAPI.Controllers
                 });
             }
 
+            if (User.IsInRole("Faculty"))
+            {
+                if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var facultyId)) return Forbid();
+                if (id != facultyId && !await _context.ProjectAllocations.AnyAsync(allocation => allocation.StudentID == id && allocation.FacultyID == facultyId))
+                    return Forbid();
+            }
+
             return Ok(new ApiResponse<UserResponseDto>
             {
                 Success = true,
@@ -261,7 +278,7 @@ namespace StudentProjectManagementAPI.Controllers
             {
                 FullName = dto.FullName.Trim(),
                 Email = email,
-                Password = dto.Password,
+                Password = string.Empty,
                 MobileNumber = dto.MobileNumber.Trim(),
                 ProfilePicturePath = dto.ProfilePicturePath,
                 IsActive = dto.IsActive,
@@ -269,6 +286,7 @@ namespace StudentProjectManagementAPI.Controllers
                 UserTypeID = dto.UserTypeID
             };
 
+            user.Password = PasswordHasher.HashPassword(user, dto.Password);
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
@@ -347,7 +365,7 @@ namespace StudentProjectManagementAPI.Controllers
             user.Email = email;
             if (!string.IsNullOrWhiteSpace(dto.Password))
             {
-                user.Password = dto.Password;
+                user.Password = PasswordHasher.HashPassword(user, dto.Password);
             }
             user.MobileNumber = dto.MobileNumber.Trim();
             user.ProfilePicturePath = dto.ProfilePicturePath;

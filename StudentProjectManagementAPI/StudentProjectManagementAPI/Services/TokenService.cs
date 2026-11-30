@@ -19,7 +19,7 @@ namespace StudentProjectManagementAPI.Services
 
         public string GenerateToken(User user, string roleName, out DateTime expiresAt)
         {
-            var jwtKey = _configuration["Jwt:Key"] ?? "SPMS_SecretKey_For_College_Evaluation_2026_DarshanUniversity!";
+            var jwtKey = _configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is not configured.");
             var jwtIssuer = _configuration["Jwt:Issuer"] ?? "SPMS.API";
             var jwtAudience = _configuration["Jwt:Audience"] ?? "SPMS.Client";
             var expiryMinutes = int.TryParse(_configuration["Jwt:ExpiresInMinutes"], out var exp) ? exp : 480;

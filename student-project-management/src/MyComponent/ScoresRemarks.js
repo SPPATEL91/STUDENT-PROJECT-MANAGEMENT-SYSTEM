@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Award, Search } from "lucide-react";
+import useModalAccessibility from "./useModalAccessibility";
 
 export default function ScoresRemarks({ projects, students, faculty, onUpdateGrade }) {
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
+  useModalAccessibility(showModal, () => setShowModal(false));
   const [activeProject, setActiveProject] = useState(null);
   const [formData, setFormData] = useState({ score: "", remark: "" });
 

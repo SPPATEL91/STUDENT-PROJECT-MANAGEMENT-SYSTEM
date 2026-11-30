@@ -5,16 +5,20 @@ namespace StudentProjectManagementAPI.Data
 {
     public static class DbInitializer
     {
-        public static async Task SeedAsync(IServiceProvider serviceProvider)
+        public static async Task SeedAsync(IServiceProvider serviceProvider, bool includeDemoData, IConfiguration configuration)
         {
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-            await context.Database.EnsureCreatedAsync();
-            await SeedData(context);
+            if (includeDemoData)
+                await context.Database.EnsureCreatedAsync();
+            else
+                await context.Database.MigrateAsync();
+            await SeedData(context, includeDemoData);
+            if (!includeDemoData) await EnsureProductionAdmin(context, configuration);
         }
 
-        public static async Task SeedData(AppDbContext context)
+        public static async Task SeedData(AppDbContext context, bool includeDemoData = true)
         {
             if (!await context.Roles.AnyAsync())
             {
@@ -55,6 +59,8 @@ namespace StudentProjectManagementAPI.Data
                 await context.UserTypes.AddRangeAsync(userTypes);
                 await context.SaveChangesAsync();
             }
+
+            if (!includeDemoData) return;
 
             var dbRoles = await context.Roles.OrderBy(r => r.RoleID).ToListAsync();
             var dbUserTypes = await context.UserTypes.OrderBy(u => u.UserTypeID).ToListAsync();
@@ -640,6 +646,43 @@ namespace StudentProjectManagementAPI.Data
                 await context.Tasks.AddRangeAsync(tasks);
                 await context.SaveChangesAsync();
             }
+        }
+
+        private static async Task EnsureProductionAdmin(AppDbContext context, IConfiguration configuration)
+        {
+            var adminRoles = await context.Roles
+                .Where(role => role.RoleName.ToLower().Contains("admin"))
+                .ToListAsync();
+            var adminRoleIds = adminRoles.Select(role => role.RoleID).ToList();
+            if (await context.Users.AnyAsync(user => adminRoleIds.Contains(user.RoleID))) return;
+
+            var email = configuration["BootstrapAdmin:Email"]?.Trim().ToLowerInvariant();
+            var password = configuration["BootstrapAdmin:Password"];
+            var fullName = configuration["BootstrapAdmin:FullName"]?.Trim();
+            var mobileNumber = configuration["BootstrapAdmin:MobileNumber"]?.Trim();
+            var role = adminRoles.FirstOrDefault(role => role.RoleName.Contains("Super Admin", StringComparison.OrdinalIgnoreCase))
+                ?? adminRoles.FirstOrDefault();
+            var userType = await context.UserTypes.FirstOrDefaultAsync();
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password) || password.Length < 10 ||
+                string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(mobileNumber) || role == null || userType == null)
+            {
+                throw new InvalidOperationException(
+                    "No production admin exists. Configure BootstrapAdmin:Email, BootstrapAdmin:Password (10+ characters), BootstrapAdmin:FullName, and BootstrapAdmin:MobileNumber before starting the production API.");
+            }
+
+            var admin = new User
+            {
+                FullName = fullName,
+                Email = email,
+                MobileNumber = mobileNumber,
+                IsActive = true,
+                RoleID = role.RoleID,
+                UserTypeID = userType.UserTypeID
+            };
+            admin.Password = new Microsoft.AspNetCore.Identity.PasswordHasher<User>().HashPassword(admin, password);
+            context.Users.Add(admin);
+            await context.SaveChangesAsync();
         }
 
         private static async Task EnsureEvaluationUsers(AppDbContext context, List<Role> roles, List<UserType> userTypes)

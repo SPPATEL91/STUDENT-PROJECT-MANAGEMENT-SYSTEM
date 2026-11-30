@@ -1,7 +1,9 @@
+import { clearAuthSession, getAuthToken } from "./authSession";
+
 const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5054/api";
 
 function getAuthHeaders() {
-  const token = localStorage.getItem("spmsToken");
+  const token = getAuthToken();
   return {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -33,10 +35,13 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ email, password }),
       }),
+    registerStudent: (data) => request("/Auth/register", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
     me: () => request("/Auth/me"),
     logout: () => {
-      localStorage.removeItem("spmsToken");
-      localStorage.removeItem("spmsUser");
+      clearAuthSession();
     },
   },
 
@@ -46,6 +51,7 @@ export const api = {
     getFaculty: (facultyId) => request(`/Dashboard/faculty/${facultyId}`),
     getStudent: (studentId) => request(`/Dashboard/student/${studentId}`),
     getReports: () => request("/Dashboard/reports/grade-distribution"),
+    getOverdueTasks: () => request("/Dashboard/reports/overdue-tasks"),
   },
 
   // Role Endpoints
@@ -71,12 +77,18 @@ export const api = {
     delete: (id) => request(`/User/${id}`, { method: "DELETE" }),
   },
 
+  userTypes: {
+    getAll: () => request("/UserType"),
+  },
+
   // Projects / ProjectAllocations
   projects: {
     getAllAllocations: () => request("/ProjectAllocation/all"),
     getPagedAllocations: (params = "") => request(`/ProjectAllocation?${params}`),
     getAllMasters: () => request("/ProjectMaster/all"),
     createMaster: (data) => request("/ProjectMaster", { method: "POST", body: JSON.stringify(data) }),
+    updateMaster: (id, data) => request(`/ProjectMaster/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    deleteMaster: (id) => request(`/ProjectMaster/${id}`, { method: "DELETE" }),
     createAllocation: (data) => request("/ProjectAllocation", { method: "POST", body: JSON.stringify(data) }),
     updateAllocation: (id, data) => request(`/ProjectAllocation/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     deleteAllocation: (id) => request(`/ProjectAllocation/${id}`, { method: "DELETE" }),

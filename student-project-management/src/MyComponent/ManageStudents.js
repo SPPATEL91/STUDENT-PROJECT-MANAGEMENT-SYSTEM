@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Plus, Edit2, Trash2, Search } from "lucide-react";
+import useModalAccessibility from "./useModalAccessibility";
 
-export default function ManageStudents({ students, projects, onAddStudent, onEditStudent, onDeleteStudent }) {
+export default function ManageStudents({ students, projects, onAddStudent, onEditStudent, onDeleteStudent, readOnly = false }) {
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
+  useModalAccessibility(showModal, () => setShowModal(false));
   const [isEdit, setIsEdit] = useState(false);
   const [formData, setFormData] = useState({ id: "", name: "", rollNo: "", projectId: "" });
 
@@ -65,9 +67,9 @@ export default function ManageStudents({ students, projects, onAddStudent, onEdi
             Add, update, or remove students and assign them to project teams.
           </p>
         </div>
-        <button className="btn-spms btn-spms-primary" onClick={handleOpenAdd}>
+        {!readOnly && <button className="btn-spms btn-spms-primary" onClick={handleOpenAdd}>
           <Plus size={16} /> Add Student
-        </button>
+        </button>}
       </div>
 
       <div className="action-bar">
@@ -94,7 +96,7 @@ export default function ManageStudents({ students, projects, onAddStudent, onEdi
               <th>Roll Number</th>
               <th>Name</th>
               <th>Assigned Project</th>
-              <th style={{ textAlign: "right" }}>Actions</th>
+              {!readOnly && <th style={{ textAlign: "right" }}>Actions</th>}
             </tr>
           </thead>
           <tbody>
@@ -113,7 +115,7 @@ export default function ManageStudents({ students, projects, onAddStudent, onEdi
                     {getProjectTitle(student.projectId)}
                   </span>
                 </td>
-                <td style={{ textAlign: "right" }}>
+                {!readOnly && <td style={{ textAlign: "right" }}>
                   <div style={{ display: "inline-flex", gap: "8px" }}>
                     <button 
                       className="btn-spms btn-spms-warning" 
@@ -134,12 +136,12 @@ export default function ManageStudents({ students, projects, onAddStudent, onEdi
                       <Trash2 size={14} /> Delete
                     </button>
                   </div>
-                </td>
+                </td>}
               </tr>
             ))}
             {filteredStudents.length === 0 && (
               <tr>
-                <td colSpan="4" style={{ textAlign: "center", color: "#64748b", padding: "24px" }}>
+                <td colSpan={readOnly ? 3 : 4} style={{ textAlign: "center", color: "#64748b", padding: "24px" }}>
                   No students found.
                 </td>
               </tr>

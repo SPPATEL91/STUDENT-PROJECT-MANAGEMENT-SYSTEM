@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Plus, Edit2, Trash2, Search, Eye, Sparkles, X } from "lucide-react";
 import "./ManageTasks.css";
+import useModalAccessibility from "./useModalAccessibility";
 
 export default function ManageTasks({ tasks, projects, onAddTask, onEditTask, onDeleteTask, onToggleTaskStatus, userRole = "Admin", priorityLevels = [], onViewChange }) {
   const [search, setSearch] = useState("");
@@ -10,6 +11,13 @@ export default function ManageTasks({ tasks, projects, onAddTask, onEditTask, on
   const [isEdit, setIsEdit] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [showDrawer, setShowDrawer] = useState(false);
+  const [operationError, setOperationError] = useState("");
+  const [saving, setSaving] = useState(false);
+  useModalAccessibility(showModal || showDrawer, () => {
+    setShowModal(false);
+    setShowDrawer(false);
+    setSelectedTask(null);
+  });
 
   const [formData, setFormData] = useState({
     id: "",
@@ -70,33 +78,47 @@ export default function ManageTasks({ tasks, projects, onAddTask, onEditTask, on
     setShowDrawer(true);
   };
 
-  const handleDrawerSave = (e) => {
+  const handleDrawerSave = async (e) => {
     e.preventDefault();
     if (!selectedTask) return;
-    onEditTask(selectedTask);
-    setShowDrawer(false);
-    setSelectedTask(null);
+    setSaving(true);
+    setOperationError("");
+    try {
+      await onEditTask(selectedTask);
+      setShowDrawer(false);
+      setSelectedTask(null);
+    } catch (error) {
+      setOperationError(error.message || "Could not update this task.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.title.trim() || !formData.projectId) return;
-
-    if (isEdit) {
-      onEditTask(formData);
-    } else {
-      onAddTask({
-        ...formData,
-        id: Date.now().toString(),
-      });
+    setSaving(true);
+    setOperationError("");
+    try {
+      if (isEdit) await onEditTask(formData);
+      else await onAddTask({ ...formData, id: Date.now().toString() });
+      setShowModal(false);
+    } catch (error) {
+      setOperationError(error.message || "Could not save this task.");
+    } finally {
+      setSaving(false);
     }
-    setShowModal(false);
   };
 
-  const handleDelete = (task, e) => {
+  const handleDelete = async (task, e) => {
     e.stopPropagation();
     if (window.confirm(`Are you sure you want to delete task "${task.title}"?`)) {
-      onDeleteTask(task.id);
+      setOperationError("");
+      try {
+        await onDeleteTask(task.id);
+      } catch (error) {
+        setOperationError(error.message || "Could not delete this task.");
+      }
     }
   };
 
@@ -177,6 +199,7 @@ export default function ManageTasks({ tasks, projects, onAddTask, onEditTask, on
           </div>
         )}
       </div>
+      {operationError && <div role="alert" className="auth-error-message">{operationError}</div>}
 
       <div className="action-bar">
         <div className="action-bar-left">
@@ -343,6 +366,7 @@ export default function ManageTasks({ tasks, projects, onAddTask, onEditTask, on
             </div>
 
             <form onSubmit={handleDrawerSave} className="task-drawer-body">
+              {operationError && <div role="alert" className="auth-error-message">{operationError}</div>}
               <div className="task-drawer-section">
                 <span className="task-drawer-label">Associated Project</span>
                 <div className="task-drawer-value">{getProjectTitle(selectedTask.projectId)}</div>
@@ -447,8 +471,8 @@ export default function ManageTasks({ tasks, projects, onAddTask, onEditTask, on
               </div>
 
               <div style={{ marginTop: "32px", display: "flex", gap: "12px" }}>
-                <button type="submit" className="btn-spms btn-spms-primary" style={{ flex: 1 }}>
-                  Save Remarks & Progress
+                <button type="submit" className="btn-spms btn-spms-primary" style={{ flex: 1 }} disabled={saving}>
+                  {saving ? "Saving…" : "Save Remarks & Progress"}
                 </button>
                 <button
                   type="button"
@@ -469,6 +493,7 @@ export default function ManageTasks({ tasks, projects, onAddTask, onEditTask, on
         <div className="modal-backdrop-spms">
           <div className="modal-content-spms">
             <h2 className="modal-title">{isEdit ? "Edit Task Details" : "Create New Task"}</h2>
+            {operationError && <div role="alert" className="auth-error-message">{operationError}</div>}
             <form onSubmit={handleSubmit}>
               <div className="form-group-spms">
                 <label htmlFor="taskTitle">Task Name</label>
@@ -547,8 +572,8 @@ export default function ManageTasks({ tasks, projects, onAddTask, onEditTask, on
                 <button type="button" className="btn-spms btn-spms-secondary" onClick={() => setShowModal(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-spms btn-spms-primary">
-                  {isEdit ? "Update Task" : "Add Task"}
+                <button type="submit" className="btn-spms btn-spms-primary" disabled={saving}>
+                  {saving ? "Saving…" : isEdit ? "Update Task" : "Add Task"}
                 </button>
               </div>
             </form>

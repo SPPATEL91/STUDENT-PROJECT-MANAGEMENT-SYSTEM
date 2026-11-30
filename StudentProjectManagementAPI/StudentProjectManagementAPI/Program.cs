@@ -18,15 +18,34 @@ namespace StudentProjectManagementAPI
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Configure Kestrel to use Railway's PORT environment variable
-            var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
-            builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+            // Match the React development API URL locally while respecting the hosting
+            // platform's assigned port in production.
+            var platformPort = Environment.GetEnvironmentVariable("PORT");
+            if (!string.IsNullOrWhiteSpace(platformPort))
+            {
+                builder.WebHost.UseUrls($"http://0.0.0.0:{platformPort}");
+            }
+            else if (builder.Environment.IsProduction())
+            {
+                builder.WebHost.UseUrls("http://0.0.0.0:8080");
+            }
+            else
+            {
+                builder.WebHost.UseUrls("http://localhost:5054");
+            }
 
             builder.Logging.ClearProviders();
             builder.Logging.AddConsole();
 
             // 1. Database Context
             var databaseProvider = builder.Configuration["Database:Provider"] ?? "Sqlite";
+            var sqlServerConnection = builder.Configuration.GetConnectionString("DefaultConnection");
+            if (builder.Environment.IsProduction() &&
+                (!databaseProvider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(sqlServerConnection)))
+            {
+                throw new InvalidOperationException(
+                    "Production requires a durable database. Configure Database__Provider=SqlServer and ConnectionStrings__DefaultConnection.");
+            }
             builder.Services.AddDbContext<AppDbContext>(options =>
             {
                 if (databaseProvider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
@@ -46,14 +65,19 @@ namespace StudentProjectManagementAPI
             builder.Services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(dpKeysPath));
 
-            // 2. CORS Policy — AllowAnyOrigin so both localhost and Vercel frontend work
+            // Production origins are explicit; local development uses the React dev server origins.
+            var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+            if (builder.Environment.IsProduction() && allowedOrigins.Length == 0)
+            {
+                throw new InvalidOperationException("Configure Cors:AllowedOrigins with the deployed frontend origin(s).");
+            }
             builder.Services.AddCors(options =>
             {
-                options.AddPolicy("AllowAll", policy =>
+                options.AddPolicy("ConfiguredOrigins", policy =>
                 {
-                    policy.AllowAnyOrigin()
-                          .AllowAnyMethod()
-                          .AllowAnyHeader();
+                    if (allowedOrigins.Length > 0) policy.WithOrigins(allowedOrigins);
+                    else policy.WithOrigins("http://localhost:3000", "http://localhost:3001");
+                    policy.AllowAnyMethod().AllowAnyHeader();
                 });
             });
 
@@ -74,7 +98,11 @@ namespace StudentProjectManagementAPI
             builder.Services.AddScoped<ITokenService, TokenService>();
 
             // 5. JWT Authentication & Authorization
-            var jwtKey = builder.Configuration["Jwt:Key"] ?? "SPMS_SecretKey_For_College_Evaluation_2026_DarshanUniversity!";
+            var jwtKey = builder.Configuration["Jwt:Key"];
+            if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+            {
+                throw new InvalidOperationException("Configure Jwt:Key with a secret of at least 32 bytes. Use Jwt__Key in production.");
+            }
             var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "SPMS.API";
             var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "SPMS.Client";
 
@@ -97,6 +125,31 @@ namespace StudentProjectManagementAPI
                     ValidAudience = jwtAudience,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
                     ClockSkew = TimeSpan.Zero
+                };
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var id = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                        var tokenRole = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+                        if (!int.TryParse(id, out var userId) || string.IsNullOrWhiteSpace(tokenRole))
+                        {
+                            context.Fail("Invalid account token.");
+                            return;
+                        }
+
+                        var database = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                        var user = await database.Users.Include(item => item.Role).FirstOrDefaultAsync(item => item.UserID == userId);
+                        if (user == null || !user.IsActive)
+                        {
+                            context.Fail("Account is inactive or no longer exists.");
+                            return;
+                        }
+
+                        var dashboardRole = DashboardRoleMapper.Normalize(user.Role?.RoleName);
+                        if (!string.Equals(tokenRole, dashboardRole, StringComparison.Ordinal))
+                            context.Fail("Account role changed. Sign in again.");
+                    }
                 };
             });
 
@@ -146,15 +199,8 @@ namespace StudentProjectManagementAPI
 
             var app = builder.Build();
 
-            // 7. Seed Database
-            try
-            {
-                await DbInitializer.SeedAsync(app.Services);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Initial database seeding skipped: {ex.Message}");
-            }
+            // Migrations must succeed before serving requests. Sample records are development-only.
+            await DbInitializer.SeedAsync(app.Services, app.Environment.IsDevelopment(), builder.Configuration);
 
             // 8. Scalar & OpenAPI Documentation (Always available for Evaluation)
             app.MapOpenApi();
@@ -164,7 +210,7 @@ namespace StudentProjectManagementAPI
                 options.Theme = ScalarTheme.Purple;
             });
 
-            app.UseCors("AllowAll");
+            app.UseCors("ConfiguredOrigins");
             app.UseAuthentication();
             app.UseAuthorization();
 

@@ -1,28 +1,22 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { BookOpenCheck, FolderKanban, GraduationCap, ListChecks, AlertCircle } from "lucide-react";
 import "./SignIn.css";
 import BackgroundGrid from "./BackgroundGrid";
 import api from "../services/api";
+import { clearAuthSession, getAuthToken, getAuthUser, setAuthSession } from "../services/authSession";
 
 const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5054/api";
 
 function SignIn() {
   const navigate = useNavigate();
-  const [selectedRole, setSelectedRole] = useState("Admin");
-  const [email, setEmail] = useState("admin@spms.com");
-  const [password, setPassword] = useState("Admin@123");
+  const location = useLocation();
+  const [email, setEmail] = useState(location.state?.registeredEmail || "");
+  const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [apiStatus, setApiStatus] = useState("checking"); // "checking" | "online" | "offline"
-
-  const roleCredentials = {
-    Admin: { name: "Administrator", email: "admin@spms.com", password: "Admin@123", role: "Admin", avatar: "/smit.png" },
-    Faculty: { name: "Rajesh Patel", email: "rajesh@spms.com", password: "Faculty@123", role: "Faculty", avatar: "/madhuresh.png" },
-    Student: { name: "Rahul Mehta", email: "rahul@spms.com", password: "Student@123", role: "Student" },
-  };
 
   // Silent background API health check
   useEffect(() => {
@@ -49,20 +43,19 @@ function SignIn() {
   }, []);
 
   useEffect(() => {
-    const savedUser = JSON.parse(localStorage.getItem("spmsUser") || "null");
-    if (savedUser) {
-      if (savedUser.role === "Admin") navigate("/admin/dashboard");
-      else if (savedUser.role === "Faculty") navigate("/faculty/dashboard");
-      else if (savedUser.role === "Student") navigate("/student/dashboard");
+    const savedUser = getAuthUser();
+    if (!getAuthToken()) {
+      clearAuthSession();
+      return;
+    }
+
+    if (savedUser?.role === "Admin") navigate("/admin/dashboard");
+    else if (savedUser?.role === "Faculty") navigate("/faculty/dashboard");
+    else if (savedUser?.role === "Student") navigate("/student/dashboard");
+    else {
+      clearAuthSession();
     }
   }, [navigate]);
-
-  const handleRoleSelect = (role) => {
-    setSelectedRole(role);
-    setEmail(roleCredentials[role].email);
-    setPassword(roleCredentials[role].password);
-    setError("");
-  };
 
   const handleSignIn = async (e) => {
     if (e) e.preventDefault();
@@ -73,29 +66,25 @@ function SignIn() {
       // 1. Call ASP.NET Core JWT Auth Login API
       const res = await api.auth.login(email, password);
       if (res && res.success && res.data) {
-        localStorage.setItem("spmsToken", res.data.token);
-        localStorage.setItem("spmsUser", JSON.stringify(res.data));
-
-        const role = res.data.role || selectedRole;
-        if (role === "Admin" || role === "Administrator") navigate("/admin/dashboard");
-        else if (role === "Faculty") navigate("/faculty/dashboard");
-        else navigate("/student/dashboard");
+        const role = res.data.role;
+        const dashboardPath = {
+          Admin: "/admin/dashboard",
+          Administrator: "/admin/dashboard",
+          Faculty: "/faculty/dashboard",
+          Student: "/student/dashboard",
+        }[role];
+        const accountId = res.data.userID || res.data.userId;
+        if (!dashboardPath || !accountId || !res.data.token) {
+          throw new Error("Your account does not have a supported dashboard role.");
+        }
+        setAuthSession(res.data.token, res.data, rememberMe);
+        navigate(dashboardPath);
         return;
       }
       throw new Error(res?.message || "Invalid credentials.");
     } catch (err) {
-      console.warn("API Login failed, attempting fallback:", err.message);
-      // If API server is offline, fallback gracefully with demo user so evaluation isn't blocked
-      const fallbackUser = roleCredentials[selectedRole];
-      if (fallbackUser && (password === fallbackUser.password || password === "password")) {
-        localStorage.setItem("spmsToken", "mock-jwt-token-demo");
-        localStorage.setItem("spmsUser", JSON.stringify(fallbackUser));
-        if (selectedRole === "Admin") navigate("/admin/dashboard");
-        else if (selectedRole === "Faculty") navigate("/faculty/dashboard");
-        else navigate("/student/dashboard");
-      } else {
-        setError(err.message || "Invalid email or password. Please check your credentials.");
-      }
+      clearAuthSession();
+      setError(err.message || "Could not sign in. Check your credentials and try again.");
     } finally {
       setLoading(false);
     }
@@ -142,20 +131,8 @@ function SignIn() {
       <main className="auth-form-panel">
         <div className="auth-card">
           <h1>Sign in</h1>
-          <p>Welcome back. Choose your role or enter credentials to continue.</p>
+          <p>Sign in with your own account credentials. Your dashboard opens from your assigned role.</p>
 
-          <div className="auth-role-group">
-            {["Admin", "Faculty", "Student"].map((role) => (
-              <button
-                type="button"
-                key={role}
-                className={`auth-role-option ${selectedRole === role ? "active" : ""}`}
-                onClick={() => handleRoleSelect(role)}
-              >
-                {role}
-              </button>
-            ))}
-          </div>
 
           {error && (
             <div style={{ background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca", padding: "10px 14px", borderRadius: "8px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px", fontSize: "14px" }}>
@@ -164,19 +141,26 @@ function SignIn() {
             </div>
           )}
 
+          <form onSubmit={handleSignIn}>
           <div className="auth-field">
-            <label>Email Address</label>
+            <label htmlFor="signInEmail">Email Address</label>
             <input
+              id="signInEmail"
               type="email"
+              autoComplete="username"
+              required
               placeholder="name@spms.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
           <div className="auth-field">
-            <label>Password</label>
+            <label htmlFor="signInPassword">Password</label>
             <input
+              id="signInPassword"
               type="password"
+              autoComplete="current-password"
+              required
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -195,9 +179,10 @@ function SignIn() {
             <Link to="/forgotpassword">Forgot password?</Link>
           </div>
 
-          <button className="auth-submit" onClick={handleSignIn} disabled={loading}>
+          <button type="submit" className="auth-submit" disabled={loading}>
             <BookOpenCheck size={17} /> {loading ? "Signing In..." : "Sign In with JWT"}
           </button>
+          </form>
 
           <div className="auth-link">
             Don't have an account?

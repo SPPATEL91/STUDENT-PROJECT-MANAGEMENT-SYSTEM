@@ -20,6 +20,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("admin")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetAdminDashboard()
         {
             var totalUsers = await _context.Users.CountAsync();
@@ -82,8 +83,10 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("faculty/{facultyId}")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin,Faculty")]
         public async Task<IActionResult> GetFacultyDashboard(int facultyId)
         {
+            if (User.IsInRole("Faculty") && !IsCurrentUser(facultyId)) return Forbid();
             var allocations = await _context.ProjectAllocations
                 .Include(pa => pa.ProjectMaster)
                 .Include(pa => pa.Student)
@@ -157,8 +160,14 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("student/{studentId}")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin,Faculty,Student")]
         public async Task<IActionResult> GetStudentDashboard(int studentId)
         {
+            if (User.IsInRole("Student") && !IsCurrentUser(studentId)) return Forbid();
+            if (User.IsInRole("Faculty") &&
+                (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var facultyId) ||
+                 !await _context.ProjectAllocations.AnyAsync(allocation => allocation.StudentID == studentId && allocation.FacultyID == facultyId)))
+                return Forbid();
             var allocation = await _context.ProjectAllocations
                 .Include(pa => pa.ProjectMaster)
                 .Include(pa => pa.Faculty)
@@ -245,6 +254,7 @@ namespace StudentProjectManagementAPI.Controllers
         // ==========================================
 
         [HttpGet("reports/student-count")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetStudentCount()
         {
             var count = await _context.Users.CountAsync(x => x.UserType != null && x.UserType.UserTypeName == "Student");
@@ -252,6 +262,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("reports/faculty-count")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetFacultyCount()
         {
             var count = await _context.Users.CountAsync(x => x.UserType != null && x.UserType.UserTypeName == "Faculty");
@@ -259,6 +270,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("reports/project-count")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetProjectCount()
         {
             var count = await _context.ProjectMasters.CountAsync();
@@ -266,6 +278,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("reports/tasks-by-status")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetTaskCountInEachStatus()
         {
             var data = await _context.Tasks
@@ -278,6 +291,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("reports/tasks-by-priority")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetTaskCountInEachPriority()
         {
             var data = await _context.Tasks
@@ -290,6 +304,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("reports/faculty-projects")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetFacultyWiseProjectCount()
         {
             var data = await _context.ProjectAllocations
@@ -302,6 +317,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("reports/overdue-tasks")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetNotCompletedTask()
         {
             var now = DateTime.UtcNow;
@@ -324,6 +340,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("reports/top-students-by-score")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetScoreWiseTopStudent()
         {
             var data = await _context.Tasks
@@ -343,6 +360,7 @@ namespace StudentProjectManagementAPI.Controllers
         }
 
         [HttpGet("reports/grade-distribution")]
+        [Authorize(Roles = "Admin,Administrator,Super Admin")]
         public async Task<IActionResult> GetGradeWiseStudentCount()
         {
             var data = await _context.ProjectAllocations
@@ -352,5 +370,7 @@ namespace StudentProjectManagementAPI.Controllers
 
             return Ok(ApiResponse<object>.SuccessResult(data));
         }
+        private bool IsCurrentUser(int userId) =>
+            int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var currentUserId) && currentUserId == userId;
     }
 }

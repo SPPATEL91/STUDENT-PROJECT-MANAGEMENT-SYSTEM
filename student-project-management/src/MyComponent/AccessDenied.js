@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
 import "./HSF.css";
+import { getAuthUser } from "../services/authSession";
 
 export default function AccessDenied() {
-  const user = JSON.parse(localStorage.getItem("spmsUser") || "null");
+  const user = getAuthUser();
 
   const getHomePath = () => {
     if (user?.role === "Admin") return "/admin/dashboard";

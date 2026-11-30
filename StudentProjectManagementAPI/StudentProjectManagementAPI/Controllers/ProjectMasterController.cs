@@ -152,6 +152,11 @@ namespace StudentProjectManagementAPI.Controllers
         [Authorize(Roles = "Admin,Administrator,Super Admin,Faculty")]
         public async Task<IActionResult> PutProject(int id, [FromBody] ProjectMasterUpdateDto dto)
         {
+            if (User.IsInRole("Faculty") &&
+                (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var facultyId) ||
+                 !await _context.ProjectAllocations.AnyAsync(allocation => allocation.ProjectID == id && allocation.FacultyID == facultyId)))
+                return Forbid();
+
             var existingProject = await _context.ProjectMasters.FindAsync(id);
             if (existingProject == null)
             {

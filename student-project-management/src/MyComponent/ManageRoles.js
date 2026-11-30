@@ -1,20 +1,42 @@
 import React, { useState } from "react";
 import { Trash2, Plus } from "lucide-react";
+import useModalAccessibility from "./useModalAccessibility";
 
 export default function ManageRoles({ roles, onAddRole, onDeleteRole }) {
   const [newRole, setNewRole] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [operationError, setOperationError] = useState("");
+  const [saving, setSaving] = useState(false);
+  useModalAccessibility(showAddModal, () => setShowAddModal(false));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!newRole.trim()) return;
     if (roles.includes(newRole.trim())) {
-      alert("Role already exists!");
+      setOperationError("That role already exists.");
       return;
     }
-    onAddRole(newRole.trim());
-    setNewRole("");
-    setShowAddModal(false);
+    setSaving(true);
+    setOperationError("");
+    try {
+      await onAddRole(newRole.trim());
+      setNewRole("");
+      setShowAddModal(false);
+    } catch (error) {
+      setOperationError(error.message || "Could not create the role.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteRole = async (role) => {
+    if (!window.confirm(`Are you sure you want to delete the role "${role}"?`)) return;
+    setOperationError("");
+    try {
+      await onDeleteRole(role);
+    } catch (error) {
+      setOperationError(error.message || "Could not delete the role.");
+    }
   };
 
   return (
@@ -30,6 +52,7 @@ export default function ManageRoles({ roles, onAddRole, onDeleteRole }) {
           <Plus size={16} /> Add Role
         </button>
       </div>
+      {operationError && !showAddModal && <div role="alert" className="auth-error-message">{operationError}</div>}
 
       <div className="table-responsive">
         <table className="table-spms">
@@ -54,11 +77,7 @@ export default function ManageRoles({ roles, onAddRole, onDeleteRole }) {
                     <button 
                       className="btn-spms btn-spms-danger" 
                       style={{ padding: "6px 10px" }}
-                      onClick={() => {
-                        if (window.confirm(`Are you sure you want to delete the role "${role}"?`)) {
-                          onDeleteRole(role);
-                        }
-                      }}
+                      onClick={() => handleDeleteRole(role)}
                     >
                       <Trash2 size={14} /> Delete
                     </button>
@@ -74,6 +93,7 @@ export default function ManageRoles({ roles, onAddRole, onDeleteRole }) {
         <div className="modal-backdrop-spms">
           <div className="modal-content-spms">
             <h2 className="modal-title">Create New Role</h2>
+            {operationError && <div role="alert" className="auth-error-message">{operationError}</div>}
             <form onSubmit={handleSubmit}>
               <div className="form-group-spms">
                 <label htmlFor="roleName">Role Name</label>
@@ -96,8 +116,8 @@ export default function ManageRoles({ roles, onAddRole, onDeleteRole }) {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn-spms btn-spms-primary">
-                  Create Role
+                <button type="submit" className="btn-spms btn-spms-primary" disabled={saving}>
+                  {saving ? "Saving…" : "Create Role"}
                 </button>
               </div>
             </form>
